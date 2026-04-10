@@ -19,6 +19,10 @@ const state = {
   activeTool: 'select',
   generating: false,
   bubbleMode: false,
+  // New Toon Creation Flow
+  createModal: false,
+  createStep: 1,
+  newToon: { title: '', genre: null, coverPrompt: '', coverGenerating: false, coverReady: false },
 };
 
 // ===== PLACEHOLDER DATA =====
@@ -197,7 +201,7 @@ function renderDashboard() {
       <div class="bottom-sheet ${state.bottomSheetOpen ? 'open' : ''}" id="dashboardSheet" style="transform: translateY(0)">
         <div class="bottom-sheet-handle" onclick="toggleBottomSheet()"></div>
         <div class="space-y-3">
-          <button onclick="showToast('New series created!', 'fa-sparkles'); navigate('series-detail', { series: seriesData[0] })" 
+          <button onclick="openCreateModal()" 
             class="gradient-btn w-full py-4 rounded-2xl text-white font-semibold text-[15px] relative z-10">
             New Toon
           </button>
@@ -210,6 +214,9 @@ function renderDashboard() {
       
       <!-- Menu Overlay -->
       ${renderMenu()}
+      
+      <!-- Create Toon Modal -->
+      ${renderCreateModal()}
     </div>
   `;
 }
@@ -839,6 +846,235 @@ function showShareModal() {
 function closeShareModal() {
   const modal = document.getElementById('shareModal');
   if (modal) modal.classList.remove('open');
+}
+
+// ===== CREATE TOON FLOW =====
+function openCreateModal() {
+  state.createModal = true;
+  state.createStep = 1;
+  state.newToon = { title: '', genre: null, coverPrompt: '', coverGenerating: false, coverReady: false };
+  const modal = document.getElementById('createModal');
+  if (modal) modal.classList.add('open');
+  else renderApp();
+}
+
+function closeCreateModal() {
+  state.createModal = false;
+  const modal = document.getElementById('createModal');
+  if (modal) modal.classList.remove('open');
+}
+
+function setCreateGenre(genre) {
+  state.newToon.genre = genre;
+  const chips = document.querySelectorAll('.create-genre-chip');
+  chips.forEach(c => {
+    if (c.dataset.genre === genre) c.classList.add('selected');
+    else c.classList.remove('selected');
+  });
+}
+
+function goCreateStep(step) {
+  if (step === 2) {
+    const titleInput = document.getElementById('newToonTitle');
+    if (titleInput) state.newToon.title = titleInput.value;
+    if (!state.newToon.title.trim()) { showToast('Give your toon a name!', 'fa-exclamation-triangle'); return; }
+    if (!state.newToon.genre) { showToast('Pick a genre!', 'fa-exclamation-triangle'); return; }
+  }
+  state.createStep = step;
+  const content = document.getElementById('createStepContent');
+  if (content) {
+    content.style.opacity = '0';
+    content.style.transform = 'translateX(20px)';
+    setTimeout(() => {
+      content.innerHTML = getCreateStepHTML(step);
+      requestAnimationFrame(() => {
+        content.style.opacity = '1';
+        content.style.transform = 'translateX(0)';
+      });
+    }, 200);
+  }
+}
+
+function generateCover() {
+  const promptInput = document.getElementById('coverPromptInput');
+  if (promptInput) state.newToon.coverPrompt = promptInput.value;
+  if (!state.newToon.coverPrompt.trim()) {
+    showToast('Describe your cover scene!', 'fa-exclamation-triangle');
+    return;
+  }
+  state.newToon.coverGenerating = true;
+  
+  // Update UI to show generating state
+  const previewArea = document.getElementById('coverPreview');
+  const genBtn = document.getElementById('coverGenBtn');
+  if (previewArea) previewArea.innerHTML = `
+    <div class="flex flex-col items-center justify-center gap-3 py-8">
+      <div class="w-16 h-16 rounded-2xl generating flex items-center justify-center" style="background:rgba(139,92,246,0.15)">
+        <i class="fas fa-wand-magic-sparkles text-accent-purple text-2xl fa-spin"></i>
+      </div>
+      <p class="text-sm font-medium gradient-text">Generating cover art...</p>
+      <p class="text-xs text-txt-tertiary">Applying Korean manhwa style</p>
+    </div>`;
+  if (genBtn) { genBtn.disabled = true; genBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Generating...'; }
+  
+  // Simulate generation with a random cover
+  const randomCover = Math.floor(Math.random() * 9) + 1;
+  setTimeout(() => {
+    state.newToon.coverGenerating = false;
+    state.newToon.coverReady = true;
+    if (previewArea) previewArea.innerHTML = `
+      <div class="relative rounded-xl overflow-hidden" style="border:2px solid var(--accent-purple);box-shadow:0 0 20px rgba(139,92,246,0.3)">
+        <img src="/static/img/covers/${randomCover}.jpg" class="w-full aspect-square object-cover" alt="Generated Cover">
+        <div class="absolute bottom-0 inset-x-0 p-3 bg-gradient-to-t from-black/80 to-transparent">
+          <p class="text-xs text-green-400 font-medium"><i class="fas fa-check-circle mr-1"></i>Cover generated!</p>
+        </div>
+      </div>`;
+    if (genBtn) { genBtn.disabled = false; genBtn.innerHTML = '<i class="fas fa-refresh mr-2"></i>Regenerate'; }
+    showToast('Cover art generated! ✨', 'fa-sparkles');
+  }, 3000);
+}
+
+function finishCreateToon() {
+  closeCreateModal();
+  const newSeries = {
+    id: seriesData.length + 1,
+    title: state.newToon.title,
+    subtitle: 'Ep (01)',
+    lastEdited: 'Just now',
+    cover: `/static/img/covers/${Math.floor(Math.random() * 9) + 1}.jpg`,
+    genre: state.newToon.genre,
+    episodes: 1
+  };
+  showToast(`"${state.newToon.title}" created! Let\'s build your first episode.`, 'fa-sparkles');
+  setTimeout(() => navigate('series-detail', { series: newSeries }), 600);
+}
+
+function getCreateStepHTML(step) {
+  if (step === 1) {
+    const genres = ['Fantasy', 'Romance', 'Action', 'Sci-Fi', 'Drama', 'Horror', 'Comedy', 'Thriller', 'Slice of Life'];
+    return `
+      <div>
+        <label class="text-xs text-txt-secondary mb-2 block font-medium">Series Title</label>
+        <input type="text" id="newToonTitle" class="input-field text-lg font-semibold" placeholder="Enter your webtoon title..." 
+          value="${state.newToon.title}" autofocus>
+      </div>
+      <div class="mt-5">
+        <label class="text-xs text-txt-secondary mb-2 block font-medium">Genre</label>
+        <div class="flex flex-wrap gap-2">
+          ${genres.map(g => `
+            <div class="chip create-genre-chip ${state.newToon.genre === g ? 'selected' : ''}" data-genre="${g}" onclick="setCreateGenre('${g}')">${g}</div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+  if (step === 2) {
+    return `
+      <div class="text-center mb-4">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-accent-purple/10 text-accent-purple text-xs font-medium">
+          <i class="fas fa-palette"></i> ${state.newToon.title} &bull; ${state.newToon.genre}
+        </div>
+      </div>
+      <div>
+        <label class="text-xs text-txt-secondary mb-2 block font-medium">Describe your cover scene</label>
+        <textarea id="coverPromptInput" class="input-field resize-none" rows="3" 
+          placeholder="e.g. A lone warrior standing on a cliff edge, overlooking a vast dark kingdom below, wind blowing their cape...">${state.newToon.coverPrompt}</textarea>
+        <p class="text-[10px] text-txt-tertiary mt-1.5"><i class="fas fa-magic mr-1"></i>Korean manhwa style will be automatically applied</p>
+      </div>
+      <div id="coverPreview" class="mt-4">
+        <div class="aspect-square rounded-xl border-2 border-dashed flex flex-col items-center justify-center gap-2" style="border-color:var(--border-subtle);background:var(--bg-primary)">
+          <i class="fas fa-image text-2xl text-txt-tertiary"></i>
+          <p class="text-xs text-txt-tertiary">Cover preview will appear here</p>
+        </div>
+      </div>
+      <button id="coverGenBtn" onclick="generateCover()" 
+        class="gradient-btn w-full py-3 rounded-xl text-white font-semibold text-sm mt-4 relative z-10">
+        <i class="fas fa-wand-magic-sparkles mr-2"></i>Generate Cover
+      </button>
+    `;
+  }
+  if (step === 3) {
+    return `
+      <div class="text-center">
+        <div class="w-20 h-20 rounded-2xl bg-gradient-to-br from-green-500/20 to-emerald-500/20 flex items-center justify-center mx-auto mb-4">
+          <i class="fas fa-check text-3xl text-green-400"></i>
+        </div>
+        <h3 class="text-xl font-bold mb-1">${state.newToon.title}</h3>
+        <p class="text-sm text-txt-secondary">Your webtoon series is ready!</p>
+        <div class="flex items-center justify-center gap-3 mt-3">
+          <span class="text-xs px-3 py-1 rounded-full bg-accent-purple/15 text-accent-purple font-medium">${state.newToon.genre}</span>
+          <span class="text-xs px-3 py-1 rounded-full bg-cyan-500/15 text-cyan-400 font-medium">Episode 1 ready</span>
+        </div>
+      </div>
+      <div class="glass-card p-4 mt-5">
+        <p class="text-xs text-txt-secondary font-medium mb-2">What happens next:</p>
+        <div class="space-y-2">
+          <div class="flex items-start gap-2.5">
+            <div class="w-5 h-5 rounded-full bg-accent-purple/20 flex items-center justify-center flex-shrink-0 mt-0.5"><span class="text-[10px] text-accent-purple font-bold">1</span></div>
+            <p class="text-sm text-txt-primary">Open the <strong>Hybrid Editor</strong> for Episode 1</p>
+          </div>
+          <div class="flex items-start gap-2.5">
+            <div class="w-5 h-5 rounded-full bg-accent-purple/20 flex items-center justify-center flex-shrink-0 mt-0.5"><span class="text-[10px] text-accent-purple font-bold">2</span></div>
+            <p class="text-sm text-txt-primary">Describe scenes and <strong>generate panels</strong> with AI</p>
+          </div>
+          <div class="flex items-start gap-2.5">
+            <div class="w-5 h-5 rounded-full bg-accent-purple/20 flex items-center justify-center flex-shrink-0 mt-0.5"><span class="text-[10px] text-accent-purple font-bold">3</span></div>
+            <p class="text-sm text-txt-primary">Add <strong>speech bubbles</strong> and share your story!</p>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+  return '';
+}
+
+function renderCreateModal() {
+  const stepLabels = ['Details', 'Cover Art', 'Ready!'];
+  return `
+    <div class="modal-overlay ${state.createModal ? 'open' : ''}" id="createModal" onclick="closeCreateModal()">
+      <div class="modal-content" onclick="event.stopPropagation()" style="max-width:400px;max-height:85vh;overflow-y:auto">
+        <!-- Header -->
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-lg font-bold">New Toon</h3>
+          <button onclick="closeCreateModal()" class="text-txt-tertiary hover:text-txt-primary"><i class="fas fa-times"></i></button>
+        </div>
+        
+        <!-- Step Indicator -->
+        <div class="flex items-center gap-2 mb-6">
+          ${[1,2,3].map(s => `
+            <div class="flex items-center gap-2 ${s <= state.createStep ? '' : 'opacity-40'}">
+              <div class="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold
+                ${s < state.createStep ? 'bg-green-500/20 text-green-400' : s === state.createStep ? 'bg-accent-purple/20 text-accent-purple' : 'bg-white/5 text-txt-tertiary'}">
+                ${s < state.createStep ? '<i class="fas fa-check text-[8px]"></i>' : s}
+              </div>
+              <span class="text-[11px] font-medium ${s === state.createStep ? 'text-txt-primary' : 'text-txt-tertiary'}">${stepLabels[s-1]}</span>
+            </div>
+            ${s < 3 ? '<div class="flex-1 h-px" style="background:var(--glass-border)"></div>' : ''}
+          `).join('')}
+        </div>
+        
+        <!-- Step Content -->
+        <div id="createStepContent" style="transition:all 0.2s ease">
+          ${getCreateStepHTML(state.createStep)}
+        </div>
+        
+        <!-- Navigation -->
+        <div class="flex gap-3 mt-6">
+          ${state.createStep > 1 ? `
+            <button onclick="goCreateStep(${state.createStep - 1})" class="flex-1 py-3 rounded-xl bg-bg-primary border border-white/5 text-txt-secondary font-medium text-sm hover:bg-white/5 transition">
+              <i class="fas fa-arrow-left mr-2"></i>Back
+            </button>` : ''}
+          ${state.createStep < 3 ? `
+            <button onclick="goCreateStep(${state.createStep + 1})" class="flex-1 gradient-btn py-3 rounded-xl text-white font-semibold text-sm relative z-10">
+              ${state.createStep === 1 ? 'Next: Cover Art' : 'Next: Finish'}<i class="fas fa-arrow-right ml-2"></i>
+            </button>` : `
+            <button onclick="finishCreateToon()" class="flex-1 gradient-btn py-3 rounded-xl text-white font-semibold text-sm relative z-10">
+              <i class="fas fa-rocket mr-2"></i>Start Creating!
+            </button>`}
+        </div>
+      </div>
+    </div>
+  `;
 }
 
 // ===== MAIN RENDER =====
