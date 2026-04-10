@@ -19,6 +19,12 @@ const state = {
   activeTool: 'select',
   generating: false,
   bubbleMode: false,
+  // Panel Editor
+  panelEditorOpen: false,
+  editingPanelId: null,
+  placingBubble: false,
+  editingBubbleId: null,
+  dragBubble: null,
   // New Toon Creation Flow
   createModal: false,
   createStep: 1,
@@ -489,6 +495,7 @@ function renderEditor() {
       </div>
       
       ${renderShareModal()}
+      ${renderPanelEditor()}
     </div>
   `;
 }
@@ -498,13 +505,16 @@ function renderCanvasMode() {
   return `
     <div class="space-y-2 pr-12">
       ${panelData.map((panel, i) => `
-        <div class="panel-item ${state.selectedPanel === i + 1 ? 'selected' : ''}" onclick="selectPanel(${i + 1})">
+        <div class="panel-item ${state.selectedPanel === i + 1 ? 'selected' : ''}" onclick="selectPanel(${i + 1})" ondblclick="openPanelEditor(${panel.id})">
           <img src="${panel.image}" alt="Panel ${i + 1}" loading="lazy">
           ${panel.bubbles.map(b => `
             <div class="speech-bubble ${b.type}" style="left:${b.x}%;top:${b.y}%">${b.text}</div>
           `).join('')}
           <div class="absolute bottom-2 left-2 bg-black/60 text-white text-[10px] px-2 py-0.5 rounded-md font-medium">
             ${i + 1}/${panelData.length}
+          </div>
+          <div class="absolute bottom-2 right-2 bg-accent-purple/80 text-white text-[9px] px-2 py-0.5 rounded-md font-medium cursor-pointer" onclick="event.stopPropagation(); openPanelEditor(${panel.id})">
+            <i class="fas fa-pen text-[8px] mr-1"></i>Edit
           </div>
         </div>
       `).join('')}
@@ -518,7 +528,7 @@ function renderFlowMode() {
     <div class="pr-12">
       <div class="rounded-xl overflow-hidden border border-white/5">
         ${panelData.map((panel, i) => `
-          <div class="relative cursor-pointer" onclick="selectPanel(${i + 1})" 
+          <div class="relative cursor-pointer" onclick="selectPanel(${i + 1})" ondblclick="openPanelEditor(${panel.id})" 
                style="${state.selectedPanel === i + 1 ? 'outline:2px solid var(--accent-purple);outline-offset:-2px;z-index:1' : ''}">
             <img src="${panel.image}" alt="Panel ${i + 1}" class="w-full block" loading="lazy">
             ${panel.bubbles.map(b => `
@@ -787,7 +797,12 @@ function addNewPanel() {
 function setTool(tool) {
   if (tool === 'undo') { showToast('Undo'); return; }
   if (tool === 'redo') { showToast('Redo'); return; }
-  if (tool === 'bubble') { showToast('Tap on a panel to add a speech bubble'); }
+  if (tool === 'bubble') {
+    if (!state.panelEditorOpen) { showToast('Tap a panel first, then add bubbles'); }
+    else { state.placingBubble = true; showToast('Tap anywhere on the panel to place a bubble', 'fa-comment'); }
+    state.activeTool = tool;
+    renderApp(); return;
+  }
   if (tool === 'more') { showToast('More options coming soon!'); return; }
   if (tool === 'search') { showToast('Panel search coming soon!'); return; }
   state.activeTool = tool;
@@ -1013,6 +1028,276 @@ function showShareModal() {
 function closeShareModal() {
   const modal = document.getElementById('shareModal');
   if (modal) modal.classList.remove('open');
+}
+
+// ===== PANEL EDITOR =====
+function openPanelEditor(panelId) {
+  state.panelEditorOpen = true;
+  state.editingPanelId = panelId;
+  state.placingBubble = false;
+  state.editingBubbleId = null;
+  state.activeTool = 'select';
+  renderApp();
+  
+  // Animate in
+  requestAnimationFrame(() => {
+    const editor = document.getElementById('panelEditorOverlay');
+    if (editor) editor.classList.add('open');
+  });
+}
+
+function closePanelEditor() {
+  const editor = document.getElementById('panelEditorOverlay');
+  if (editor) editor.classList.remove('open');
+  setTimeout(() => {
+    state.panelEditorOpen = false;
+    state.editingPanelId = null;
+    state.placingBubble = false;
+    state.editingBubbleId = null;
+    renderApp();
+  }, 300);
+}
+
+function handlePanelTap(e) {
+  if (!state.placingBubble) return;
+  
+  const panelImg = document.getElementById('panelEditorImage');
+  if (!panelImg) return;
+  
+  const rect = panelImg.getBoundingClientRect();
+  const x = ((e.clientX - rect.left) / rect.width * 100).toFixed(1);
+  const y = ((e.clientY - rect.top) / rect.height * 100).toFixed(1);
+  
+  const panel = panelData.find(p => p.id === state.editingPanelId);
+  if (!panel) return;
+  
+  const newBubble = {
+    text: 'New text...',
+    x: parseFloat(x),
+    y: parseFloat(y),
+    type: 'speech',
+    id: Date.now()
+  };
+  
+  panel.bubbles.push(newBubble);
+  state.placingBubble = false;
+  state.editingBubbleId = newBubble.id;
+  state.activeTool = 'select';
+  showToast('Bubble added! Tap it to edit text.', 'fa-comment');
+  renderPanelEditorBubbles();
+}
+
+function editBubbleText(bubbleId) {
+  const panel = panelData.find(p => p.id === state.editingPanelId);
+  if (!panel) return;
+  const bubble = panel.bubbles.find(b => b.id === bubbleId);
+  if (!bubble) return;
+  
+  state.editingBubbleId = bubbleId;
+  
+  // Show inline editor
+  const el = document.getElementById(`bubble-${bubbleId}`);
+  if (!el) return;
+  
+  const currentText = bubble.text;
+  el.innerHTML = `
+    <textarea id="bubbleTextInput" 
+      style="background:transparent;border:none;outline:none;color:#1a1a2e;font-size:11px;font-weight:500;width:100%;min-height:30px;resize:none;font-family:Inter,sans-serif;line-height:1.4"
+      onblur="saveBubbleText(${bubbleId})"
+      onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();saveBubbleText(${bubbleId})}"
+    >${currentText}</textarea>
+  `;
+  const textarea = document.getElementById('bubbleTextInput');
+  if (textarea) { textarea.focus(); textarea.select(); }
+}
+
+function saveBubbleText(bubbleId) {
+  const textarea = document.getElementById('bubbleTextInput');
+  if (!textarea) return;
+  
+  const panel = panelData.find(p => p.id === state.editingPanelId);
+  if (!panel) return;
+  const bubble = panel.bubbles.find(b => b.id === bubbleId);
+  if (!bubble) return;
+  
+  bubble.text = textarea.value || 'New text...';
+  state.editingBubbleId = null;
+  renderPanelEditorBubbles();
+}
+
+function changeBubbleType(bubbleId, type) {
+  const panel = panelData.find(p => p.id === state.editingPanelId);
+  if (!panel) return;
+  const bubble = panel.bubbles.find(b => b.id === bubbleId);
+  if (!bubble) return;
+  bubble.type = type;
+  renderPanelEditorBubbles();
+  showToast(`Bubble style: ${type}`);
+}
+
+function deleteBubble(bubbleId) {
+  const panel = panelData.find(p => p.id === state.editingPanelId);
+  if (!panel) return;
+  panel.bubbles = panel.bubbles.filter(b => b.id !== bubbleId);
+  state.editingBubbleId = null;
+  renderPanelEditorBubbles();
+  showToast('Bubble removed');
+}
+
+function renderPanelEditorBubbles() {
+  const container = document.getElementById('panelBubblesContainer');
+  if (!container) return;
+  const panel = panelData.find(p => p.id === state.editingPanelId);
+  if (!panel) return;
+  
+  container.innerHTML = panel.bubbles.map(b => `
+    <div id="bubble-${b.id || 0}" class="speech-bubble ${b.type}" 
+      style="left:${b.x}%;top:${b.y}%;pointer-events:all;cursor:pointer;${state.editingBubbleId === b.id ? 'outline:2px solid var(--accent-purple);outline-offset:2px;' : ''}"
+      onclick="event.stopPropagation(); editBubbleText(${b.id || 0})"
+      draggable="false">${b.text}</div>
+  `).join('');
+  
+  // Make bubbles draggable
+  panel.bubbles.forEach(b => {
+    const el = document.getElementById(`bubble-${b.id || 0}`);
+    if (!el) return;
+    makeDraggable(el, b);
+  });
+}
+
+function makeDraggable(el, bubble) {
+  let startX, startY, origX, origY;
+  
+  const onStart = (e) => {
+    e.preventDefault();
+    const touch = e.touches ? e.touches[0] : e;
+    startX = touch.clientX;
+    startY = touch.clientY;
+    origX = bubble.x;
+    origY = bubble.y;
+    el.style.zIndex = '10';
+    el.style.transition = 'none';
+    
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onEnd);
+    document.addEventListener('touchmove', onMove, { passive: false });
+    document.addEventListener('touchend', onEnd);
+  };
+  
+  const onMove = (e) => {
+    e.preventDefault();
+    const touch = e.touches ? e.touches[0] : e;
+    const panelImg = document.getElementById('panelEditorImage');
+    if (!panelImg) return;
+    const rect = panelImg.getBoundingClientRect();
+    
+    const dx = (touch.clientX - startX) / rect.width * 100;
+    const dy = (touch.clientY - startY) / rect.height * 100;
+    
+    bubble.x = Math.max(0, Math.min(85, origX + dx));
+    bubble.y = Math.max(0, Math.min(85, origY + dy));
+    
+    el.style.left = bubble.x + '%';
+    el.style.top = bubble.y + '%';
+  };
+  
+  const onEnd = () => {
+    el.style.zIndex = '';
+    el.style.transition = '';
+    document.removeEventListener('mousemove', onMove);
+    document.removeEventListener('mouseup', onEnd);
+    document.removeEventListener('touchmove', onMove);
+    document.removeEventListener('touchend', onEnd);
+  };
+  
+  el.addEventListener('mousedown', (e) => { if (e.detail >= 2) return; onStart(e); });
+  el.addEventListener('touchstart', onStart, { passive: false });
+}
+
+function renderPanelEditor() {
+  if (!state.panelEditorOpen) return '';
+  const panel = panelData.find(p => p.id === state.editingPanelId);
+  if (!panel) return '';
+  
+  // Ensure all bubbles have IDs
+  panel.bubbles.forEach((b, i) => { if (!b.id) b.id = Date.now() + i; });
+  
+  const bubbleTypes = ['speech', 'thought', 'shout'];
+  const selectedBubble = panel.bubbles.find(b => b.id === state.editingBubbleId);
+  
+  return `
+    <div class="modal-overlay open" id="panelEditorOverlay" style="background:rgba(11,11,13,0.97);padding:0;flex-direction:column">
+      <div style="width:100%;max-width:430px;height:100%;display:flex;flex-direction:column;margin:0 auto" onclick="event.stopPropagation()">
+        <!-- Header -->
+        <div class="page-header" style="padding:14px 16px;flex-shrink:0">
+          <button class="header-btn" style="width:36px;height:36px" onclick="closePanelEditor()">
+            <i class="fas fa-arrow-left text-sm"></i>
+          </button>
+          <h1 class="text-base font-bold">Panel ${panelData.indexOf(panel) + 1} Editor</h1>
+          <div class="flex gap-2">
+            <button class="header-btn ${state.placingBubble ? '' : ''}" style="width:36px;height:36px;${state.placingBubble ? 'background:var(--accent-purple);color:white' : ''}" 
+              onclick="state.placingBubble=!state.placingBubble; renderApp(); if(state.placingBubble) showToast('Tap on panel to place bubble','fa-comment');">
+              <i class="fas fa-comment text-sm"></i>
+            </button>
+            <button class="header-btn" style="width:36px;height:36px" onclick="closePanelEditor()">
+              <i class="fas fa-check text-sm text-green-400"></i>
+            </button>
+          </div>
+        </div>
+        
+        <!-- Panel Image with Bubbles -->
+        <div class="flex-1 overflow-auto px-4 pb-4">
+          <div class="relative rounded-xl overflow-hidden" style="border:1px solid var(--border-subtle)" 
+            onclick="handlePanelTap(event)" id="panelEditorArea">
+            <img id="panelEditorImage" src="${panel.image}" class="w-full block" alt="Panel" style="${state.placingBubble ? 'cursor:crosshair' : ''}">
+            <div id="panelBubblesContainer" class="absolute inset-0">
+              ${panel.bubbles.map(b => `
+                <div id="bubble-${b.id}" class="speech-bubble ${b.type}" 
+                  style="left:${b.x}%;top:${b.y}%;pointer-events:all;cursor:pointer;${state.editingBubbleId === b.id ? 'outline:2px solid var(--accent-purple);outline-offset:2px;' : ''}"
+                  onclick="event.stopPropagation(); editBubbleText(${b.id})">${b.text}</div>
+              `).join('')}
+            </div>
+            ${state.placingBubble ? `
+              <div class="absolute inset-0 flex items-center justify-center" style="background:rgba(139,92,246,0.08);pointer-events:none">
+                <div class="px-4 py-2 rounded-full" style="background:var(--glass-bg);border:1px solid var(--accent-purple)">
+                  <p class="text-xs font-medium text-accent-purple"><i class="fas fa-plus mr-1"></i>Tap to place bubble</p>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+          
+          <!-- Bubble Controls (when a bubble is selected) -->
+          ${selectedBubble ? `
+            <div class="glass-card p-4 mt-3">
+              <div class="flex items-center justify-between mb-3">
+                <p class="text-xs text-txt-secondary font-semibold">Edit Bubble</p>
+                <button onclick="deleteBubble(${selectedBubble.id})" class="text-xs text-red-400 hover:text-red-300"><i class="fas fa-trash mr-1"></i>Delete</button>
+              </div>
+              <div class="flex gap-2 mb-3">
+                ${bubbleTypes.map(t => `
+                  <button onclick="changeBubbleType(${selectedBubble.id}, '${t}')" 
+                    class="chip ${selectedBubble.type === t ? 'selected' : ''}" style="font-size:11px">
+                    <i class="fas ${t === 'speech' ? 'fa-comment' : t === 'thought' ? 'fa-cloud' : 'fa-bolt'} text-[10px]"></i>${t}
+                  </button>
+                `).join('')}
+              </div>
+              <p class="text-[10px] text-txt-tertiary"><i class="fas fa-arrows-alt mr-1"></i>Drag bubble to reposition</p>
+            </div>
+          ` : ''}
+          
+          <!-- Panel Info -->
+          <div class="glass-card p-3 mt-3">
+            <p class="text-[10px] text-txt-tertiary font-semibold uppercase tracking-wider mb-1">Prompt used</p>
+            <p class="text-xs text-txt-secondary">${panel.prompt}</p>
+            <div class="flex items-center gap-4 mt-2">
+              <span class="text-[10px] text-txt-tertiary"><i class="fas fa-comment mr-1"></i>${panel.bubbles.length} bubbles</span>
+              <span class="text-[10px] text-txt-tertiary"><i class="fas fa-image mr-1"></i>Panel ${panelData.indexOf(panel) + 1} of ${panelData.length}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
 }
 
 // ===== CREATE TOON FLOW =====
@@ -1264,6 +1549,17 @@ function renderApp() {
   // Activate current screen
   const screen = document.querySelector(`[data-screen="${state.currentScreen}"]`);
   if (screen) screen.classList.add('active');
+  
+  // Post-render: init draggable bubbles in panel editor
+  if (state.panelEditorOpen && state.editingPanelId) {
+    const panel = panelData.find(p => p.id === state.editingPanelId);
+    if (panel) {
+      panel.bubbles.forEach(b => {
+        const el = document.getElementById(`bubble-${b.id || 0}`);
+        if (el) makeDraggable(el, b);
+      });
+    }
+  }
 }
 
 // ===== Close prompt options when clicking outside =====
