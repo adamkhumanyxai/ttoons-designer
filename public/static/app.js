@@ -817,25 +817,192 @@ function expandPromptOptions(show) {
 
 function simulateGenerate() {
   if (state.generating) return;
+  
+  const promptInput = document.getElementById('promptInput');
+  const userPrompt = promptInput?.value?.trim() || '';
+  if (!userPrompt) { showToast('Describe what you want to see!', 'fa-exclamation-triangle'); return; }
+  
   state.generating = true;
-  renderApp();
+  state.promptExpanded = false;
   
-  // Build enhanced prompt preview
-  const parts = [];
+  // Collapse prompt options
+  const optionsEl = document.getElementById('promptOptions');
+  if (optionsEl) { optionsEl.style.maxHeight = '0'; optionsEl.style.opacity = '0'; }
+  
+  // Create the prompt building overlay
+  const overlay = document.createElement('div');
+  overlay.id = 'generateOverlay';
+  overlay.style.cssText = 'position:fixed;inset:0;z-index:100;background:rgba(11,11,13,0.95);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;opacity:0;transition:opacity 0.3s ease';
+  document.body.appendChild(overlay);
+  requestAnimationFrame(() => overlay.style.opacity = '1');
+  
+  // Build the enhancement steps
+  const steps = [];
+  
+  // Step 1: User prompt
+  steps.push({ icon: 'fa-pen', label: 'Your prompt', text: userPrompt, color: '#F2F2F2' });
+  
+  // Step 2: Character injection
   if (state.selectedCharacters.length > 0) {
-    const names = state.selectedCharacters.map(id => characters.find(c => c.id === id)?.name);
-    parts.push(`Characters: ${names.join(', ')}`);
+    const charDescs = state.selectedCharacters.map(id => {
+      const ch = characters.find(c => c.id === id);
+      return ch ? `${ch.name}: ${ch.desc}` : '';
+    }).filter(Boolean);
+    steps.push({ icon: 'fa-user', label: 'Character injection', text: charDescs.join(' | '), color: '#06B6D4' });
   }
-  if (state.selectedChips.composition) parts.push(state.selectedChips.composition);
-  if (state.selectedChips.mood) parts.push(state.selectedChips.mood);
-  if (state.selectedChips.scene) parts.push(state.selectedChips.scene);
   
+  // Step 3: Composition
+  if (state.selectedChips.composition) {
+    const compMap = {
+      'Close-up': 'extreme close-up shot, face filling frame, detailed expression',
+      'Medium Shot': 'medium shot from waist up, balanced composition',
+      'Wide Shot': 'wide establishing shot, full environment visible',
+      'Action Shot': 'dynamic action pose, motion lines, dramatic perspective',
+      'Over Shoulder': 'over-the-shoulder perspective, depth of field',
+      'Bird\'s Eye': 'top-down bird\'s eye view, looking down at scene',
+      'Low Angle': 'low angle looking up, dramatic and imposing',
+      'Split Panel': 'split composition, two contrasting scenes',
+      'Silhouette': 'silhouette against bright background, dramatic contrast',
+    };
+    steps.push({ icon: 'fa-camera', label: `Composition: ${state.selectedChips.composition}`, text: compMap[state.selectedChips.composition] || state.selectedChips.composition, color: '#8B5CF6' });
+  }
+  
+  // Step 4: Mood
+  if (state.selectedChips.mood) {
+    const moodMap = {
+      'Dramatic': 'dramatic lighting, high contrast, intense shadows, cinematic',
+      'Tender': 'soft warm lighting, gentle tones, intimate atmosphere',
+      'Intense': 'harsh lighting, speed lines, impact effects, high energy',
+      'Comedic': 'bright even lighting, exaggerated expression, light-hearted',
+      'Mysterious': 'foggy, muted colors, obscured details, eerie atmosphere',
+      'Epic': 'grand scale, sweeping vista, dramatic sky, awe-inspiring',
+      'Melancholy': 'muted desaturated colors, rain or overcast, isolated',
+      'Romantic': 'warm golden hour, soft focus, cherry blossoms or flowers',
+    };
+    steps.push({ icon: 'fa-masks-theater', label: `Mood: ${state.selectedChips.mood}`, text: moodMap[state.selectedChips.mood] || state.selectedChips.mood, color: '#F59E0B' });
+  }
+
+  // Step 5: Scene
+  if (state.selectedChips.scene) {
+    steps.push({ icon: 'fa-mountain-sun', label: `Scene: ${state.selectedChips.scene}`, text: `${state.selectedChips.scene.toLowerCase()} environment, detailed background`, color: '#10B981' });
+  }
+
+  // Step 6: Panel type
+  if (state.selectedChips.panelType) {
+    const typeMap = {
+      'Dialog': 'conversational pose, speech bubble space reserved',
+      'Action': 'dynamic movement, motion blur, impact effects',
+      'Reveal': 'dramatic wide shot, sense of scale and wonder',
+      'Emotional': 'close-up on face, detailed expression, emotional impact',
+      'Transition': 'establishing shot, scene change indicator',
+      'Flashback': 'desaturated sepia tones, soft vignette, memory aesthetic',
+      'Cliffhanger': 'dramatic angle, partial reveal, tension building',
+    };
+    steps.push({ icon: 'fa-film', label: `Panel: ${state.selectedChips.panelType}`, text: typeMap[state.selectedChips.panelType] || state.selectedChips.panelType, color: '#EC4899' });
+  }
+  
+  // Always: Style enforcement
+  steps.push({ icon: 'fa-shield-halved', label: 'Style enforcement (always active)', text: 'Korean manhwa webtoon style. Naturally proportioned eyes (NOT large anime). Semi-realistic, clean linework, soft cel-shading.', color: '#8B5CF6' });
+  
+  // Always: Negative prompt
+  steps.push({ icon: 'fa-ban', label: 'Negative prompt (always active)', text: 'large anime eyes, chibi, manga style, cartoon, 3D render, photorealistic, blurry, deformed, watermark', color: '#EF4444' });
+  
+  // Render the overlay content
+  overlay.innerHTML = `
+    <div style="width:100%;max-width:380px">
+      <div class="flex items-center gap-3 mb-6">
+        <div class="w-10 h-10 rounded-xl generating flex items-center justify-center" style="background:rgba(139,92,246,0.2)">
+          <i class="fas fa-wand-magic-sparkles text-accent-purple"></i>
+        </div>
+        <div>
+          <p class="font-bold text-base">Building Enhanced Prompt</p>
+          <p class="text-xs text-txt-tertiary">AI is optimizing your request...</p>
+        </div>
+      </div>
+      <div id="promptSteps" class="space-y-0"></div>
+      <div id="finalPromptArea" class="mt-4 hidden">
+        <div class="p-4 rounded-xl" style="background:var(--bg-secondary);border:1px solid var(--accent-purple);box-shadow:0 0 20px rgba(139,92,246,0.15)">
+          <p class="text-[10px] text-accent-purple font-semibold uppercase tracking-wider mb-2"><i class="fas fa-paper-plane mr-1"></i>Sending to AI</p>
+          <p id="finalPromptText" class="text-xs text-txt-secondary leading-relaxed"></p>
+        </div>
+      </div>
+    </div>
+  `;
+  
+  // Animate steps appearing one by one
+  const stepsContainer = document.getElementById('promptSteps');
+  let delay = 400;
+  
+  steps.forEach((step, i) => {
+    setTimeout(() => {
+      const stepEl = document.createElement('div');
+      stepEl.className = 'flex items-start gap-3 py-2.5';
+      stepEl.style.cssText = 'opacity:0;transform:translateY(10px);transition:all 0.3s ease;border-bottom:1px solid rgba(255,255,255,0.03)';
+      stepEl.innerHTML = `
+        <div class="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5" style="background:${step.color}15">
+          <i class="fas ${step.icon} text-xs" style="color:${step.color}"></i>
+        </div>
+        <div class="min-w-0">
+          <p class="text-[11px] font-semibold" style="color:${step.color}"><i class="fas fa-check-circle mr-1 text-[9px]"></i>${step.label}</p>
+          <p class="text-xs text-txt-secondary mt-0.5 leading-relaxed">${step.text}</p>
+        </div>
+      `;
+      stepsContainer.appendChild(stepEl);
+      requestAnimationFrame(() => { stepEl.style.opacity = '1'; stepEl.style.transform = 'translateY(0)'; });
+    }, delay);
+    delay += 600;
+  });
+  
+  // Show final combined prompt
   setTimeout(() => {
-    state.generating = false;
-    state.promptExpanded = false;
-    showToast('Panel generated! ✨', 'fa-sparkles');
-    renderApp();
-  }, 2500);
+    const finalArea = document.getElementById('finalPromptArea');
+    const finalText = document.getElementById('finalPromptText');
+    if (finalArea && finalText) {
+      const combined = steps.map(s => s.text).join('. ');
+      finalText.textContent = combined;
+      finalArea.classList.remove('hidden');
+      finalArea.style.cssText = 'opacity:0;transform:translateY(10px);transition:all 0.4s ease;margin-top:16px';
+      requestAnimationFrame(() => { finalArea.style.opacity = '1'; finalArea.style.transform = 'translateY(0)'; });
+    }
+  }, delay);
+  
+  // Show generating state
+  setTimeout(() => {
+    const finalArea = document.getElementById('finalPromptArea');
+    if (finalArea) {
+      const genStatus = document.createElement('div');
+      genStatus.className = 'mt-4 text-center';
+      genStatus.innerHTML = `
+        <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full generating" style="background:rgba(139,92,246,0.15)">
+          <i class="fas fa-spinner fa-spin text-accent-purple text-sm"></i>
+          <span class="text-sm font-medium gradient-text">Generating panel...</span>
+        </div>
+      `;
+      genStatus.style.cssText = 'opacity:0;transition:opacity 0.3s ease';
+      finalArea.after(genStatus);
+      requestAnimationFrame(() => genStatus.style.opacity = '1');
+    }
+  }, delay + 800);
+  
+  // Complete - show result and close
+  setTimeout(() => {
+    // Swap panel image with a different one to simulate new generation
+    const currentIdx = state.selectedPanel - 1;
+    const newPanelIdx = (currentIdx + 3) % 6; // Rotate to a different panel image
+    if (panelData[currentIdx]) {
+      panelData[currentIdx].image = `/static/img/panels/${newPanelIdx + 1}.jpg`;
+      panelData[currentIdx].prompt = userPrompt;
+    }
+    
+    // Fade out overlay
+    overlay.style.opacity = '0';
+    setTimeout(() => {
+      overlay.remove();
+      state.generating = false;
+      showToast('Panel generated successfully! \u2728', 'fa-sparkles');
+      renderApp();
+    }, 400);
+  }, delay + 2800);
 }
 
 function showShareModal() {
