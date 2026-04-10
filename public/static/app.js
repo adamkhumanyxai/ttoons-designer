@@ -1,0 +1,878 @@
+/* ===================================================
+   T-Toons - Full UI Prototype
+   All screens, navigation, and interactions
+   =================================================== */
+
+// ===== STATE =====
+const state = {
+  currentScreen: 'login',
+  previousScreen: null,
+  menuOpen: false,
+  bottomSheetOpen: false,
+  currentSeries: null,
+  currentEpisode: null,
+  editorMode: 'canvas', // canvas | flow
+  selectedPanel: 1,
+  promptExpanded: false,
+  selectedChips: { composition: null, mood: null, scene: null, panelType: null },
+  selectedCharacters: [],
+  activeTool: 'select',
+  generating: false,
+  bubbleMode: false,
+};
+
+// ===== PLACEHOLDER DATA =====
+const seriesData = [
+  { id: 1, title: 'Shadow Realm', subtitle: 'Ep (0.2)', lastEdited: '2h ago', cover: 'https://picsum.photos/seed/sr1/400/400', genre: 'Fantasy', episodes: 4 },
+  { id: 2, title: 'Starlight', subtitle: 'Ep (0.4)', lastEdited: '5h ago', cover: 'https://picsum.photos/seed/sr2/400/400', genre: 'Romance', episodes: 7 },
+  { id: 3, title: 'Dark Prince', subtitle: 'Ep (0.7)', lastEdited: '1d ago', cover: 'https://picsum.photos/seed/sr3/400/400', genre: 'Action', episodes: 12 },
+  { id: 4, title: 'Neon Blade', subtitle: 'Ep (06)', lastEdited: '2d ago', cover: 'https://picsum.photos/seed/sr4/400/400', genre: 'Sci-Fi', episodes: 6 },
+  { id: 5, title: 'Moonlit Path', subtitle: 'Ep (03)', lastEdited: '3d ago', cover: 'https://picsum.photos/seed/sr5/400/400', genre: 'Drama', episodes: 3 },
+  { id: 6, title: 'Golden Dawn', subtitle: 'Ep (04)', lastEdited: '1w ago', cover: 'https://picsum.photos/seed/sr6/400/400', genre: 'Fantasy', episodes: 4 },
+  { id: 7, title: 'Iron Will', subtitle: 'Ep (02)', lastEdited: '1w ago', cover: 'https://picsum.photos/seed/sr7/400/400', genre: 'Action', episodes: 2 },
+  { id: 8, title: 'Crystal Heart', subtitle: 'Ep (05)', lastEdited: '2w ago', cover: 'https://picsum.photos/seed/sr8/400/400', genre: 'Romance', episodes: 5 },
+  { id: 9, title: 'Void Walker', subtitle: 'Ep (01)', lastEdited: '2w ago', cover: 'https://picsum.photos/seed/sr9/400/400', genre: 'Fantasy', episodes: 1 },
+];
+
+const episodeData = [
+  { id: 1, number: 1, title: 'The Awakening', status: 'published', panels: 8, lastEdited: '2h ago' },
+  { id: 2, number: 2, title: 'First Light', status: 'editing', panels: 6, lastEdited: '5h ago' },
+  { id: 3, number: 3, title: 'Into Darkness', status: 'draft', panels: 4, lastEdited: '1d ago' },
+  { id: 4, number: 4, title: 'The Betrayal', status: 'draft', panels: 0, lastEdited: '3d ago' },
+];
+
+const panelData = [
+  { id: 1, image: 'https://picsum.photos/seed/p1/800/600', prompt: 'A dark city alleyway at night', bubbles: [{ text: 'Where am I?', x: 15, y: 10, type: 'speech' }] },
+  { id: 2, image: 'https://picsum.photos/seed/p2/800/500', prompt: 'Character looking up at the sky dramatically', bubbles: [{ text: 'The stars... they\'re falling.', x: 50, y: 8, type: 'speech' }, { text: 'This can\'t be real...', x: 10, y: 60, type: 'thought' }] },
+  { id: 3, image: 'https://picsum.photos/seed/p3/800/700', prompt: 'Two warriors facing each other in a ruined temple', bubbles: [{ text: 'You shouldn\'t have come here.', x: 8, y: 12, type: 'speech' }, { text: 'I had no choice!', x: 55, y: 15, type: 'shout' }] },
+  { id: 4, image: 'https://picsum.photos/seed/p4/800/550', prompt: 'A mysterious figure emerging from shadows', bubbles: [] },
+  { id: 5, image: 'https://picsum.photos/seed/p5/800/650', prompt: 'Dramatic closeup of character with glowing eyes', bubbles: [{ text: 'Finally... power.', x: 20, y: 65, type: 'speech' }] },
+  { id: 6, image: 'https://picsum.photos/seed/p6/800/500', prompt: 'Wide shot of a floating castle above clouds', bubbles: [] },
+];
+
+const characters = [
+  { id: 1, name: 'Kai', desc: 'Silver hair, sharp jawline, deep blue eyes, leather jacket', color: '#06B6D4' },
+  { id: 2, name: 'Luna', desc: 'Long black hair, amber eyes, flowing white dress', color: '#8B5CF6' },
+  { id: 3, name: 'Rex', desc: 'Muscular, scarred face, military outfit, bald', color: '#EF4444' },
+];
+
+const promptChips = {
+  composition: ['Close-up', 'Medium Shot', 'Wide Shot', 'Action Shot', 'Over Shoulder', 'Bird\'s Eye', 'Low Angle', 'Split Panel', 'Silhouette'],
+  mood: ['Dramatic', 'Tender', 'Intense', 'Comedic', 'Mysterious', 'Epic', 'Melancholy', 'Romantic'],
+  scene: ['Indoor', 'Outdoor', 'City', 'Forest', 'Ocean', 'Mountain', 'Ruins', 'Space', 'Underground'],
+  panelType: ['Dialog', 'Action', 'Reveal', 'Emotional', 'Transition', 'Flashback', 'Cliffhanger'],
+};
+
+// ===== NAVIGATION =====
+function navigate(screen, data = {}) {
+  const prev = document.querySelector('.screen.active');
+  if (prev) { prev.classList.remove('active'); prev.classList.add('exit-left'); }
+  
+  state.previousScreen = state.currentScreen;
+  state.currentScreen = screen;
+  
+  if (data.series) state.currentSeries = data.series;
+  if (data.episode) state.currentEpisode = data.episode;
+  
+  renderApp();
+  
+  requestAnimationFrame(() => {
+    const next = document.querySelector(`[data-screen="${screen}"]`);
+    if (next) {
+      next.classList.remove('exit-left');
+      next.classList.add('active');
+    }
+  });
+}
+
+function goBack() {
+  if (state.currentScreen === 'editor') navigate('series-detail');
+  else if (state.currentScreen === 'series-detail') navigate('dashboard');
+  else if (state.currentScreen === 'characters') navigate('dashboard');
+  else if (state.currentScreen === 'settings') navigate('dashboard');
+  else navigate('dashboard');
+}
+
+// ===== TOAST =====
+function showToast(message, icon = 'fa-check-circle') {
+  const existing = document.querySelector('.toast');
+  if (existing) existing.remove();
+  
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.innerHTML = `<i class="fas ${icon}" style="margin-right:8px;color:var(--accent-purple)"></i>${message}`;
+  document.body.appendChild(toast);
+  
+  requestAnimationFrame(() => toast.classList.add('show'));
+  setTimeout(() => { toast.classList.remove('show'); setTimeout(() => toast.remove(), 400); }, 2500);
+}
+
+// ===== RENDER: LOGIN =====
+function renderLogin() {
+  return `
+    <div class="screen active" data-screen="login">
+      <div class="flex-1 flex flex-col items-center justify-center px-8">
+        <!-- Logo -->
+        <div class="mb-2">
+          <div class="w-20 h-20 rounded-2xl bg-gradient-to-br from-purple-600 to-cyan-500 flex items-center justify-center mb-6 mx-auto shadow-lg shadow-purple-500/20">
+            <span class="text-4xl font-extrabold text-white" style="font-family:Inter">T</span>
+          </div>
+          <h1 class="text-3xl font-bold gradient-text text-center mb-1">T-Toons</h1>
+          <p class="text-txt-tertiary text-sm text-center">AI-Powered Webtoon Studio</p>
+        </div>
+        
+        <!-- Login Form -->
+        <div class="w-full mt-10 space-y-4">
+          <div>
+            <label class="text-xs text-txt-secondary mb-1.5 block font-medium">Email</label>
+            <input type="email" class="input-field" placeholder="your@email.com" value="adam@ttoons.io">
+          </div>
+          <div>
+            <label class="text-xs text-txt-secondary mb-1.5 block font-medium">Password</label>
+            <input type="password" class="input-field" placeholder="Enter password" value="••••••••">
+          </div>
+          <button onclick="navigate('dashboard')" class="gradient-btn w-full py-3.5 rounded-xl text-white font-semibold text-[15px] mt-2 relative z-10">
+            Sign In
+          </button>
+          <div class="text-center pt-2">
+            <span class="text-txt-tertiary text-sm">Don't have an account? </span>
+            <button onclick="showToast('Registration coming soon!', 'fa-info-circle')" class="text-accent-purple text-sm font-medium hover:underline">Sign Up</button>
+          </div>
+        </div>
+        
+        <!-- Divider -->
+        <div class="flex items-center gap-3 mt-6 w-full">
+          <div class="flex-1 h-px bg-white/5"></div>
+          <span class="text-txt-tertiary text-xs">or continue with</span>
+          <div class="flex-1 h-px bg-white/5"></div>
+        </div>
+        
+        <div class="flex gap-3 mt-4">
+          <button onclick="navigate('dashboard')" class="flex-1 py-3 rounded-xl bg-bg-elevated border border-white/5 text-txt-secondary text-sm font-medium hover:bg-white/5 transition">
+            <i class="fab fa-google mr-2"></i>Google
+          </button>
+          <button onclick="navigate('dashboard')" class="flex-1 py-3 rounded-xl bg-bg-elevated border border-white/5 text-txt-secondary text-sm font-medium hover:bg-white/5 transition">
+            <i class="fab fa-apple mr-2"></i>Apple
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ===== RENDER: DASHBOARD =====
+function renderDashboard() {
+  const seriesGrid = seriesData.map(s => `
+    <div class="series-card" onclick="navigate('series-detail', { series: ${JSON.stringify(s).replace(/'/g, "\\'")} })">
+      <div class="series-card-img">
+        <img src="${s.cover}" alt="${s.title}" loading="lazy">
+      </div>
+      <p class="text-[15px] font-medium mt-2.5 truncate">${s.subtitle}</p>
+      <p class="text-xs text-txt-secondary mt-0.5">Last Edited</p>
+    </div>
+  `).join('');
+
+  return `
+    <div class="screen" data-screen="dashboard">
+      <!-- Header -->
+      <div class="page-header" style="padding-top:16px">
+        <button class="header-btn" onclick="toggleMenu()">
+          <i class="fas fa-bars"></i>
+        </button>
+        <h1 class="text-xl font-bold gradient-text">T-Toons</h1>
+        <button class="header-btn" onclick="showToast('Search coming soon!')">
+          <i class="fas fa-search"></i>
+        </button>
+      </div>
+      
+      <!-- Content -->
+      <div class="flex-1 overflow-y-auto px-5 pb-48">
+        <h2 class="text-[26px] font-bold mt-3 mb-5">My Series</h2>
+        <div class="grid grid-cols-3 gap-3.5">
+          ${seriesGrid}
+        </div>
+      </div>
+      
+      <!-- Bottom Sheet -->
+      <div class="bottom-sheet ${state.bottomSheetOpen ? 'open' : ''}" id="dashboardSheet" style="transform: translateY(0)">
+        <div class="bottom-sheet-handle" onclick="toggleBottomSheet()"></div>
+        <div class="space-y-3">
+          <button onclick="showToast('New series created!', 'fa-sparkles'); navigate('series-detail', { series: seriesData[0] })" 
+            class="gradient-btn w-full py-4 rounded-2xl text-white font-semibold text-[15px] relative z-10">
+            New Toon
+          </button>
+          <button onclick="showToast('Import feature coming soon!', 'fa-info-circle')" 
+            class="gradient-btn-alt w-full py-4 rounded-2xl font-semibold text-[15px]" style="color: var(--accent-purple)">
+            Import Toon
+          </button>
+        </div>
+      </div>
+      
+      <!-- Menu Overlay -->
+      ${renderMenu()}
+    </div>
+  `;
+}
+
+// ===== RENDER: MENU =====
+function renderMenu() {
+  return `
+    <div class="menu-overlay ${state.menuOpen ? 'open' : ''}" onclick="toggleMenu()">
+      <div class="menu-panel" onclick="event.stopPropagation()">
+        <!-- Profile -->
+        <div class="flex items-center gap-3 mb-8 pb-6" style="border-bottom: 1px solid var(--glass-border)">
+          <div class="w-12 h-12 rounded-full bg-gradient-to-br from-purple-600 to-cyan-500 flex items-center justify-center text-white font-bold text-lg">A</div>
+          <div>
+            <p class="font-semibold text-[15px]">Adam K.</p>
+            <p class="text-xs text-txt-tertiary">Creator</p>
+          </div>
+        </div>
+        
+        <div class="menu-item active" onclick="toggleMenu(); navigate('dashboard')">
+          <i class="fas fa-th-large"></i> My Series
+        </div>
+        <div class="menu-item" onclick="toggleMenu(); navigate('characters')">
+          <i class="fas fa-users"></i> Characters
+        </div>
+        <div class="menu-item" onclick="toggleMenu(); showToast('Templates coming soon!')">
+          <i class="fas fa-file-alt"></i> Templates
+        </div>
+        <div class="menu-item" onclick="toggleMenu(); showToast('Shared links view coming soon!')">
+          <i class="fas fa-share-alt"></i> Shared
+        </div>
+        <div class="menu-item" onclick="toggleMenu(); navigate('settings')">
+          <i class="fas fa-cog"></i> Settings
+        </div>
+        
+        <div class="mt-auto pt-8" style="border-top: 1px solid var(--glass-border); margin-top: auto; position: absolute; bottom: 32px; left: 24px; right: 24px;">
+          <div class="menu-item" onclick="toggleMenu(); navigate('login')">
+            <i class="fas fa-sign-out-alt"></i> Sign Out
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ===== RENDER: SERIES DETAIL =====
+function renderSeriesDetail() {
+  const series = state.currentSeries || seriesData[0];
+  
+  const episodes = episodeData.map(ep => `
+    <div class="glass-card p-4 flex items-center gap-4 cursor-pointer" 
+         onclick="navigate('editor', { episode: ${JSON.stringify(ep).replace(/'/g, "\\'")} })">
+      <div class="w-16 h-20 rounded-lg overflow-hidden bg-bg-primary flex-shrink-0">
+        <img src="https://picsum.photos/seed/ep${ep.id}/160/200" class="w-full h-full object-cover" alt="Ep ${ep.number}">
+      </div>
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center gap-2">
+          <p class="font-semibold text-[15px] truncate">Episode ${ep.number}: ${ep.title}</p>
+        </div>
+        <p class="text-xs text-txt-secondary mt-1">${ep.panels} panels &bull; ${ep.lastEdited}</p>
+        <div class="flex items-center gap-2 mt-2">
+          <span class="text-[10px] px-2 py-0.5 rounded-full font-medium ${
+            ep.status === 'published' ? 'bg-green-500/20 text-green-400' :
+            ep.status === 'editing' ? 'bg-purple-500/20 text-purple-400' :
+            'bg-gray-500/20 text-gray-400'
+          }">${ep.status}</span>
+        </div>
+      </div>
+      <i class="fas fa-chevron-right text-txt-tertiary text-sm"></i>
+    </div>
+  `).join('');
+
+  return `
+    <div class="screen" data-screen="series-detail">
+      <!-- Header -->
+      <div class="page-header" style="padding-top:16px">
+        <button class="header-btn" onclick="goBack()">
+          <i class="fas fa-arrow-left"></i>
+        </button>
+        <h1 class="text-lg font-bold truncate px-3">${series.title}</h1>
+        <button class="header-btn" onclick="showToast('Series settings coming soon!')">
+          <i class="fas fa-ellipsis-v"></i>
+        </button>
+      </div>
+      
+      <div class="flex-1 overflow-y-auto px-5 pb-32">
+        <!-- Series Hero -->
+        <div class="glass-card p-5 mb-6 flex gap-4">
+          <div class="w-24 h-24 rounded-xl overflow-hidden flex-shrink-0">
+            <img src="${series.cover}" class="w-full h-full object-cover" alt="${series.title}">
+          </div>
+          <div class="flex-1 min-w-0">
+            <h2 class="text-xl font-bold">${series.title}</h2>
+            <p class="text-sm text-txt-secondary mt-1">${series.genre} &bull; ${series.episodes} episodes</p>
+            <div class="flex gap-2 mt-3">
+              <button onclick="showShareModal()" class="text-xs px-3 py-1.5 rounded-lg bg-accent-purple/20 text-accent-purple font-medium hover:bg-accent-purple/30 transition">
+                <i class="fas fa-share-alt mr-1"></i>Share
+              </button>
+              <button onclick="showToast('Export coming soon!')" class="text-xs px-3 py-1.5 rounded-lg bg-white/5 text-txt-secondary font-medium hover:bg-white/10 transition">
+                <i class="fas fa-download mr-1"></i>Export
+              </button>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Episodes -->
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-lg font-semibold">Episodes</h3>
+          <span class="text-xs text-txt-tertiary">${episodeData.length} total</span>
+        </div>
+        <div class="space-y-3">
+          ${episodes}
+        </div>
+      </div>
+      
+      <!-- FAB -->
+      <div class="absolute bottom-8 right-5 z-20">
+        <button class="fab" onclick="showToast('New episode created!'); navigate('editor', { episode: episodeData[0] })">
+          <i class="fas fa-plus"></i>
+        </button>
+      </div>
+      
+      ${renderShareModal()}
+    </div>
+  `;
+}
+
+// ===== RENDER: EDITOR =====
+function renderEditor() {
+  const episode = state.currentEpisode || episodeData[0];
+  const series = state.currentSeries || seriesData[0];
+  
+  return `
+    <div class="screen" data-screen="editor">
+      <!-- Header -->
+      <div class="page-header" style="padding:10px 16px">
+        <div class="flex items-center gap-3">
+          <button class="header-btn" style="width:36px;height:36px" onclick="goBack()">
+            <i class="fas fa-arrow-left text-sm"></i>
+          </button>
+          <div>
+            <h1 class="text-base font-bold leading-tight">Hybrid Editor</h1>
+            <p class="text-[11px] text-txt-tertiary">${series.title} / Ep ${episode.number}</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button class="header-btn" style="width:36px;height:36px" onclick="showShareModal()">
+            <i class="fas fa-share-alt text-sm"></i>
+          </button>
+          <button class="header-btn" style="width:36px;height:36px" onclick="showToast('Search in panels coming soon!')">
+            <i class="fas fa-search text-sm"></i>
+          </button>
+        </div>
+      </div>
+      
+      <!-- Mode Toggle -->
+      <div class="px-4 mb-3">
+        <div class="mode-toggle">
+          <div class="mode-toggle-btn ${state.editorMode === 'canvas' ? 'active' : ''}" onclick="switchMode('canvas')">Canvas Mode</div>
+          <div class="mode-toggle-btn ${state.editorMode === 'flow' ? 'active' : ''}" onclick="switchMode('flow')">Flow Mode</div>
+        </div>
+      </div>
+      
+      <!-- Editor Content Area -->
+      <div class="flex-1 flex overflow-hidden relative">
+        <!-- Canvas/Flow Area -->
+        <div class="flex-1 overflow-y-auto px-3 pb-4" id="editorCanvas">
+          ${state.editorMode === 'canvas' ? renderCanvasMode() : renderFlowMode()}
+        </div>
+        
+        <!-- Side Toolbar -->
+        <div class="absolute right-3 top-2 z-10">
+          <div class="side-toolbar">
+            ${renderToolbar()}
+          </div>
+        </div>
+      </div>
+      
+      <!-- Bottom Composer -->
+      <div class="glass" style="border-radius:20px 20px 0 0; padding:12px 16px 28px; border-top:1px solid var(--glass-border)">
+        <!-- Episode Strip -->
+        <div class="mb-3">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold text-txt-secondary">Episode</span>
+            <div class="flex gap-2">
+              <button onclick="showShareModal()" class="text-txt-tertiary hover:text-txt-primary transition" style="font-size:14px"><i class="fas fa-share-square"></i></button>
+              <button onclick="showToast('Episode settings')" class="text-txt-tertiary hover:text-txt-primary transition" style="font-size:14px"><i class="fas fa-cog"></i></button>
+            </div>
+          </div>
+          <div class="flex gap-2 overflow-x-auto pb-2" style="-webkit-overflow-scrolling:touch">
+            ${panelData.map((p, i) => `
+              <div class="episode-thumb ${state.selectedPanel === i + 1 ? 'active' : ''}" onclick="selectPanel(${i + 1})">
+                <img src="${p.image}" alt="Panel ${i + 1}" loading="lazy">
+              </div>
+            `).join('')}
+            <div class="episode-thumb flex items-center justify-center" style="border:1.5px dashed var(--border-subtle)" onclick="addNewPanel()">
+              <i class="fas fa-plus text-txt-tertiary text-xs"></i>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Prompt Bar -->
+        <div class="prompt-bar">
+          <input type="text" placeholder="Describe this panel..." id="promptInput" 
+            onfocus="expandPromptOptions(true)" value="${panelData[state.selectedPanel - 1]?.prompt || ''}">
+          <button class="prompt-generate-btn ${state.generating ? 'generating' : ''}" onclick="simulateGenerate()">
+            ${state.generating ? '<i class="fas fa-spinner fa-spin"></i>' : 'Generate'}
+          </button>
+        </div>
+        
+        <!-- Expandable Prompt Options -->
+        <div id="promptOptions" class="overflow-hidden transition-all duration-300" style="max-height:${state.promptExpanded ? '300px' : '0'}; opacity:${state.promptExpanded ? '1' : '0'}">
+          <div class="mt-3 space-y-3">
+            <!-- Characters -->
+            <div>
+              <p class="text-[11px] text-txt-tertiary font-semibold mb-1.5 uppercase tracking-wider">Characters</p>
+              <div class="flex gap-2 flex-wrap">
+                ${characters.map(ch => `
+                  <div class="chip character ${state.selectedCharacters.includes(ch.id) ? 'selected' : ''}" 
+                    onclick="toggleCharacter(${ch.id})" style="${state.selectedCharacters.includes(ch.id) ? `border-color:${ch.color};color:${ch.color}` : ''}">
+                    <span class="w-2 h-2 rounded-full" style="background:${ch.color}"></span>${ch.name}
+                  </div>
+                `).join('')}
+                <div class="chip" onclick="showToast('Character manager coming from menu')">
+                  <i class="fas fa-plus text-[10px]"></i> Add
+                </div>
+              </div>
+            </div>
+            
+            <!-- Composition -->
+            <div>
+              <p class="text-[11px] text-txt-tertiary font-semibold mb-1.5 uppercase tracking-wider">Composition</p>
+              <div class="flex gap-2 overflow-x-auto pb-1" style="-webkit-overflow-scrolling:touch">
+                ${promptChips.composition.map(c => `
+                  <div class="chip ${state.selectedChips.composition === c ? 'selected' : ''}" onclick="toggleChip('composition', '${c}')">${c}</div>
+                `).join('')}
+              </div>
+            </div>
+            
+            <!-- Mood -->
+            <div>
+              <p class="text-[11px] text-txt-tertiary font-semibold mb-1.5 uppercase tracking-wider">Mood</p>
+              <div class="flex gap-2 overflow-x-auto pb-1" style="-webkit-overflow-scrolling:touch">
+                ${promptChips.mood.map(c => `
+                  <div class="chip ${state.selectedChips.mood === c ? 'selected' : ''}" onclick="toggleChip('mood', '${c}')">${c}</div>
+                `).join('')}
+              </div>
+            </div>
+            
+            <!-- Scene -->
+            <div>
+              <p class="text-[11px] text-txt-tertiary font-semibold mb-1.5 uppercase tracking-wider">Scene</p>
+              <div class="flex gap-2 overflow-x-auto pb-1" style="-webkit-overflow-scrolling:touch">
+                ${promptChips.scene.map(c => `
+                  <div class="chip ${state.selectedChips.scene === c ? 'selected' : ''}" onclick="toggleChip('scene', '${c}')">${c}</div>
+                `).join('')}
+              </div>
+            </div>
+            
+            <!-- Panel Type -->
+            <div>
+              <p class="text-[11px] text-txt-tertiary font-semibold mb-1.5 uppercase tracking-wider">Panel Type</p>
+              <div class="flex gap-2 overflow-x-auto pb-1" style="-webkit-overflow-scrolling:touch">
+                ${promptChips.panelType.map(c => `
+                  <div class="chip ${state.selectedChips.panelType === c ? 'selected' : ''}" onclick="toggleChip('panelType', '${c}')">${c}</div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      ${renderShareModal()}
+    </div>
+  `;
+}
+
+// ===== RENDER: CANVAS MODE =====
+function renderCanvasMode() {
+  return `
+    <div class="space-y-2 pr-12">
+      ${panelData.map((panel, i) => `
+        <div class="panel-item ${state.selectedPanel === i + 1 ? 'selected' : ''}" onclick="selectPanel(${i + 1})">
+          <img src="${panel.image}" alt="Panel ${i + 1}" loading="lazy">
+          ${panel.bubbles.map(b => `
+            <div class="speech-bubble ${b.type}" style="left:${b.x}%;top:${b.y}%">${b.text}</div>
+          `).join('')}
+          <div class="absolute bottom-2 left-2 bg-black/60 text-white text-[10px] px-2 py-0.5 rounded-md font-medium">
+            ${i + 1}/${panelData.length}
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+// ===== RENDER: FLOW MODE =====
+function renderFlowMode() {
+  return `
+    <div class="pr-12">
+      <div class="rounded-xl overflow-hidden border border-white/5">
+        ${panelData.map((panel, i) => `
+          <div class="relative cursor-pointer" onclick="selectPanel(${i + 1})" 
+               style="${state.selectedPanel === i + 1 ? 'outline:2px solid var(--accent-purple);outline-offset:-2px;z-index:1' : ''}">
+            <img src="${panel.image}" alt="Panel ${i + 1}" class="w-full block" loading="lazy">
+            ${panel.bubbles.map(b => `
+              <div class="speech-bubble ${b.type}" style="left:${b.x}%;top:${b.y}%">${b.text}</div>
+            `).join('')}
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+// ===== RENDER: TOOLBAR =====
+function renderToolbar() {
+  const tools = [
+    { id: 'select', icon: 'fa-mouse-pointer', label: 'Select' },
+    { id: 'undo', icon: 'fa-undo', label: 'Undo' },
+    { id: 'redo', icon: 'fa-redo', label: 'Redo' },
+    { id: 'bubble', icon: 'fa-comment', label: 'Bubble' },
+    { id: 'text', icon: 'fa-font', label: 'Text' },
+    { id: 'search', icon: 'fa-search', label: 'Search' },
+    { id: 'more', icon: 'fa-ellipsis-v', label: 'More' },
+  ];
+  
+  return tools.map(t => `
+    <button class="toolbar-btn ${state.activeTool === t.id ? 'active' : ''}" 
+      onclick="setTool('${t.id}')" title="${t.label}">
+      <i class="fas ${t.icon}"></i>
+    </button>
+  `).join('');
+}
+
+// ===== RENDER: CHARACTERS SCREEN =====
+function renderCharacters() {
+  return `
+    <div class="screen" data-screen="characters">
+      <div class="page-header" style="padding-top:16px">
+        <button class="header-btn" onclick="goBack()">
+          <i class="fas fa-arrow-left"></i>
+        </button>
+        <h1 class="text-lg font-bold">Characters</h1>
+        <button class="header-btn" onclick="showToast('New character added!')">
+          <i class="fas fa-plus"></i>
+        </button>
+      </div>
+      
+      <div class="flex-1 overflow-y-auto px-5 pb-8">
+        <p class="text-sm text-txt-secondary mb-5">Save character profiles for consistent AI generation across all your panels.</p>
+        
+        <div class="space-y-3">
+          ${characters.map(ch => `
+            <div class="glass-card p-4">
+              <div class="flex items-start gap-3">
+                <div class="w-14 h-14 rounded-xl flex items-center justify-center text-xl font-bold flex-shrink-0" 
+                  style="background:${ch.color}20;color:${ch.color}">
+                  ${ch.name[0]}
+                </div>
+                <div class="flex-1">
+                  <div class="flex items-center justify-between">
+                    <h3 class="font-semibold text-[15px]">${ch.name}</h3>
+                    <button class="text-txt-tertiary hover:text-txt-primary text-sm"><i class="fas fa-pen"></i></button>
+                  </div>
+                  <p class="text-sm text-txt-secondary mt-1 leading-relaxed">${ch.desc}</p>
+                  <div class="flex gap-1.5 mt-2">
+                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-white/5 text-txt-tertiary">Used in 12 panels</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        
+        <!-- Add Character Card -->
+        <div class="glass-card p-8 mt-4 flex flex-col items-center justify-center cursor-pointer" style="border-style:dashed" 
+          onclick="showToast('Character creation modal coming soon!')">
+          <div class="w-12 h-12 rounded-full bg-accent-purple/10 flex items-center justify-center mb-3">
+            <i class="fas fa-plus text-accent-purple"></i>
+          </div>
+          <p class="text-sm font-medium text-txt-secondary">Add New Character</p>
+          <p class="text-xs text-txt-tertiary mt-1">Define appearance & traits</p>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ===== RENDER: SETTINGS =====
+function renderSettings() {
+  return `
+    <div class="screen" data-screen="settings">
+      <div class="page-header" style="padding-top:16px">
+        <button class="header-btn" onclick="goBack()">
+          <i class="fas fa-arrow-left"></i>
+        </button>
+        <h1 class="text-lg font-bold">Settings</h1>
+        <div style="width:40px"></div>
+      </div>
+      
+      <div class="flex-1 overflow-y-auto px-5 pb-8">
+        <!-- Profile Section -->
+        <div class="mb-8">
+          <h3 class="text-xs text-txt-tertiary font-semibold uppercase tracking-wider mb-3">Profile</h3>
+          <div class="glass-card p-4 space-y-4">
+            <div class="flex items-center gap-4">
+              <div class="w-16 h-16 rounded-full bg-gradient-to-br from-purple-600 to-cyan-500 flex items-center justify-center text-white font-bold text-xl">A</div>
+              <div>
+                <p class="font-semibold">Adam K.</p>
+                <p class="text-sm text-txt-secondary">adam@ttoons.io</p>
+              </div>
+            </div>
+            <button class="text-xs text-accent-purple font-medium hover:underline">Edit Profile</button>
+          </div>
+        </div>
+        
+        <!-- API Configuration -->
+        <div class="mb-8">
+          <h3 class="text-xs text-txt-tertiary font-semibold uppercase tracking-wider mb-3">AI Configuration</h3>
+          <div class="glass-card p-4 space-y-4">
+            <div>
+              <label class="text-xs text-txt-secondary mb-1.5 block font-medium">OpenRouter API Key</label>
+              <input type="password" class="input-field text-sm" placeholder="sk-or-..." value="sk-or-••••••••••••">
+            </div>
+            <div>
+              <label class="text-xs text-txt-secondary mb-1.5 block font-medium">Preferred Model</label>
+              <div class="input-field text-sm flex items-center justify-between cursor-pointer">
+                <span>Flux Pro 1.1</span>
+                <i class="fas fa-chevron-down text-txt-tertiary text-xs"></i>
+              </div>
+            </div>
+            <button onclick="showToast('API key saved!')" class="gradient-btn w-full py-2.5 rounded-xl text-white font-medium text-sm relative z-10">
+              Save Configuration
+            </button>
+          </div>
+        </div>
+        
+        <!-- Preferences -->
+        <div class="mb-8">
+          <h3 class="text-xs text-txt-tertiary font-semibold uppercase tracking-wider mb-3">Preferences</h3>
+          <div class="glass-card divide-y divide-white/5">
+            <div class="p-4 flex items-center justify-between">
+              <div>
+                <p class="text-sm font-medium">Default Editor Mode</p>
+                <p class="text-xs text-txt-tertiary mt-0.5">Canvas or Flow mode on open</p>
+              </div>
+              <span class="text-xs text-accent-purple font-medium">Canvas</span>
+            </div>
+            <div class="p-4 flex items-center justify-between">
+              <div>
+                <p class="text-sm font-medium">Auto-enhance Prompts</p>
+                <p class="text-xs text-txt-tertiary mt-0.5">AI improves your prompts automatically</p>
+              </div>
+              <div class="w-11 h-6 rounded-full bg-accent-purple/30 relative cursor-pointer">
+                <div class="w-5 h-5 rounded-full bg-accent-purple absolute top-0.5 right-0.5 transition-all"></div>
+              </div>
+            </div>
+            <div class="p-4 flex items-center justify-between">
+              <div>
+                <p class="text-sm font-medium">Export Quality</p>
+                <p class="text-xs text-txt-tertiary mt-0.5">Resolution for exported images</p>
+              </div>
+              <span class="text-xs text-accent-purple font-medium">2K</span>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Danger Zone -->
+        <div>
+          <h3 class="text-xs text-red-400/80 font-semibold uppercase tracking-wider mb-3">Danger Zone</h3>
+          <div class="glass-card p-4" style="border-color: rgba(239,68,68,0.15)">
+            <button class="text-sm text-red-400 font-medium hover:underline" onclick="showToast('This would delete your account', 'fa-exclamation-triangle')">
+              Delete Account
+            </button>
+            <p class="text-xs text-txt-tertiary mt-1">Permanently delete your account and all data</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ===== RENDER: SHARE MODAL =====
+function renderShareModal() {
+  return `
+    <div class="modal-overlay" id="shareModal" onclick="closeShareModal()">
+      <div class="modal-content" onclick="event.stopPropagation()">
+        <div class="flex items-center justify-between mb-5">
+          <h3 class="text-lg font-bold">Share & Export</h3>
+          <button onclick="closeShareModal()" class="text-txt-tertiary hover:text-txt-primary"><i class="fas fa-times"></i></button>
+        </div>
+        
+        <!-- Share Link -->
+        <div class="mb-5">
+          <p class="text-xs text-txt-tertiary font-semibold uppercase tracking-wider mb-2">Shareable Link</p>
+          <div class="flex gap-2">
+            <div class="input-field text-sm flex-1 truncate" style="padding:10px 14px">
+              https://t-toons.app/share/xK9mP2...
+            </div>
+            <button onclick="showToast('Link copied to clipboard!')" class="gradient-btn px-4 py-2 rounded-xl text-white text-sm font-medium relative z-10">
+              <i class="fas fa-copy"></i>
+            </button>
+          </div>
+        </div>
+        
+        <!-- Export Options -->
+        <div>
+          <p class="text-xs text-txt-tertiary font-semibold uppercase tracking-wider mb-3">Export As</p>
+          <div class="space-y-2">
+            <button onclick="showToast('Exporting as PNG...'); closeShareModal()" class="w-full p-3.5 rounded-xl bg-bg-primary border border-white/5 flex items-center gap-3 hover:bg-white/5 transition text-left">
+              <div class="w-10 h-10 rounded-lg bg-green-500/10 flex items-center justify-center"><i class="fas fa-image text-green-400"></i></div>
+              <div>
+                <p class="text-sm font-medium">PNG Images</p>
+                <p class="text-xs text-txt-tertiary">Individual panel images</p>
+              </div>
+            </button>
+            <button onclick="showToast('Exporting as long image...'); closeShareModal()" class="w-full p-3.5 rounded-xl bg-bg-primary border border-white/5 flex items-center gap-3 hover:bg-white/5 transition text-left">
+              <div class="w-10 h-10 rounded-lg bg-blue-500/10 flex items-center justify-center"><i class="fas fa-arrows-alt-v text-blue-400"></i></div>
+              <div>
+                <p class="text-sm font-medium">Webtoon Strip</p>
+                <p class="text-xs text-txt-tertiary">Single vertical scroll image</p>
+              </div>
+            </button>
+            <button onclick="showToast('Exporting as PDF...'); closeShareModal()" class="w-full p-3.5 rounded-xl bg-bg-primary border border-white/5 flex items-center gap-3 hover:bg-white/5 transition text-left">
+              <div class="w-10 h-10 rounded-lg bg-red-500/10 flex items-center justify-center"><i class="fas fa-file-pdf text-red-400"></i></div>
+              <div>
+                <p class="text-sm font-medium">PDF Document</p>
+                <p class="text-xs text-txt-tertiary">Print-ready comic pages</p>
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ===== INTERACTION HANDLERS =====
+function toggleMenu() {
+  state.menuOpen = !state.menuOpen;
+  renderApp();
+}
+
+function toggleBottomSheet() {
+  state.bottomSheetOpen = !state.bottomSheetOpen;
+  const sheet = document.getElementById('dashboardSheet');
+  if (sheet) sheet.classList.toggle('open');
+}
+
+function switchMode(mode) {
+  state.editorMode = mode;
+  renderApp();
+}
+
+function selectPanel(num) {
+  state.selectedPanel = num;
+  renderApp();
+}
+
+function addNewPanel() {
+  if (panelData.length >= 28) {
+    showToast('Maximum 28 panels per episode!', 'fa-exclamation-triangle');
+    return;
+  }
+  showToast('New panel added!');
+}
+
+function setTool(tool) {
+  if (tool === 'undo') { showToast('Undo'); return; }
+  if (tool === 'redo') { showToast('Redo'); return; }
+  if (tool === 'bubble') { showToast('Tap on a panel to add a speech bubble'); }
+  if (tool === 'more') { showToast('More options coming soon!'); return; }
+  if (tool === 'search') { showToast('Panel search coming soon!'); return; }
+  state.activeTool = tool;
+  renderApp();
+}
+
+function toggleChip(category, value) {
+  state.selectedChips[category] = state.selectedChips[category] === value ? null : value;
+  renderApp();
+}
+
+function toggleCharacter(id) {
+  const idx = state.selectedCharacters.indexOf(id);
+  if (idx > -1) state.selectedCharacters.splice(idx, 1);
+  else state.selectedCharacters.push(id);
+  renderApp();
+}
+
+function expandPromptOptions(show) {
+  state.promptExpanded = show;
+  const el = document.getElementById('promptOptions');
+  if (el) {
+    el.style.maxHeight = show ? '300px' : '0';
+    el.style.opacity = show ? '1' : '0';
+  }
+}
+
+function simulateGenerate() {
+  if (state.generating) return;
+  state.generating = true;
+  renderApp();
+  
+  // Build enhanced prompt preview
+  const parts = [];
+  if (state.selectedCharacters.length > 0) {
+    const names = state.selectedCharacters.map(id => characters.find(c => c.id === id)?.name);
+    parts.push(`Characters: ${names.join(', ')}`);
+  }
+  if (state.selectedChips.composition) parts.push(state.selectedChips.composition);
+  if (state.selectedChips.mood) parts.push(state.selectedChips.mood);
+  if (state.selectedChips.scene) parts.push(state.selectedChips.scene);
+  
+  setTimeout(() => {
+    state.generating = false;
+    state.promptExpanded = false;
+    showToast('Panel generated! ✨', 'fa-sparkles');
+    renderApp();
+  }, 2500);
+}
+
+function showShareModal() {
+  const modal = document.getElementById('shareModal');
+  if (modal) modal.classList.add('open');
+}
+
+function closeShareModal() {
+  const modal = document.getElementById('shareModal');
+  if (modal) modal.classList.remove('open');
+}
+
+// ===== MAIN RENDER =====
+function renderApp() {
+  const app = document.getElementById('app');
+  let html = '';
+  
+  switch (state.currentScreen) {
+    case 'login': html = renderLogin(); break;
+    case 'dashboard': html = renderDashboard(); break;
+    case 'series-detail': html = renderSeriesDetail(); break;
+    case 'editor': html = renderEditor(); break;
+    case 'characters': html = renderCharacters(); break;
+    case 'settings': html = renderSettings(); break;
+    default: html = renderLogin();
+  }
+  
+  app.innerHTML = html;
+  
+  // Activate current screen
+  const screen = document.querySelector(`[data-screen="${state.currentScreen}"]`);
+  if (screen) screen.classList.add('active');
+}
+
+// ===== Close prompt options when clicking outside =====
+document.addEventListener('click', (e) => {
+  if (state.promptExpanded && !e.target.closest('.prompt-bar') && !e.target.closest('#promptOptions')) {
+    expandPromptOptions(false);
+  }
+});
+
+// ===== Handle back gesture / button =====
+window.addEventListener('popstate', goBack);
+
+// ===== INITIALIZE =====
+document.addEventListener('DOMContentLoaded', renderApp);
+renderApp();
