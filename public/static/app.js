@@ -723,10 +723,10 @@ function renderShareModal() {
         <div class="mb-5">
           <p class="text-xs text-txt-tertiary font-semibold uppercase tracking-wider mb-2">Shareable Link</p>
           <div class="flex gap-2">
-            <div class="input-field text-sm flex-1 truncate" style="padding:10px 14px">
-              https://t-toons.app/share/xK9mP2...
-            </div>
-            <button onclick="showToast('Link copied to clipboard!')" class="gradient-btn px-4 py-2 rounded-xl text-white text-sm font-medium relative z-10">
+            <a href="${window.location.origin}/share/xK9mP2q" target="_blank" class="input-field text-sm flex-1 truncate" style="padding:10px 14px;text-decoration:none;color:var(--accent-cyan)">
+              ${window.location.origin}/share/xK9mP2q
+            </a>
+            <button onclick="navigator.clipboard?.writeText(window.location.origin+'/share/xK9mP2q'); showToast('Link copied to clipboard!')" class="gradient-btn px-4 py-2 rounded-xl text-white text-sm font-medium relative z-10">
               <i class="fas fa-copy"></i>
             </button>
           </div>
