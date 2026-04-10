@@ -23,15 +23,15 @@ const state = {
 
 // ===== PLACEHOLDER DATA =====
 const seriesData = [
-  { id: 1, title: 'Shadow Realm', subtitle: 'Ep (0.2)', lastEdited: '2h ago', cover: 'https://picsum.photos/seed/sr1/400/400', genre: 'Fantasy', episodes: 4 },
-  { id: 2, title: 'Starlight', subtitle: 'Ep (0.4)', lastEdited: '5h ago', cover: 'https://picsum.photos/seed/sr2/400/400', genre: 'Romance', episodes: 7 },
-  { id: 3, title: 'Dark Prince', subtitle: 'Ep (0.7)', lastEdited: '1d ago', cover: 'https://picsum.photos/seed/sr3/400/400', genre: 'Action', episodes: 12 },
-  { id: 4, title: 'Neon Blade', subtitle: 'Ep (06)', lastEdited: '2d ago', cover: 'https://picsum.photos/seed/sr4/400/400', genre: 'Sci-Fi', episodes: 6 },
-  { id: 5, title: 'Moonlit Path', subtitle: 'Ep (03)', lastEdited: '3d ago', cover: 'https://picsum.photos/seed/sr5/400/400', genre: 'Drama', episodes: 3 },
-  { id: 6, title: 'Golden Dawn', subtitle: 'Ep (04)', lastEdited: '1w ago', cover: 'https://picsum.photos/seed/sr6/400/400', genre: 'Fantasy', episodes: 4 },
-  { id: 7, title: 'Iron Will', subtitle: 'Ep (02)', lastEdited: '1w ago', cover: 'https://picsum.photos/seed/sr7/400/400', genre: 'Action', episodes: 2 },
-  { id: 8, title: 'Crystal Heart', subtitle: 'Ep (05)', lastEdited: '2w ago', cover: 'https://picsum.photos/seed/sr8/400/400', genre: 'Romance', episodes: 5 },
-  { id: 9, title: 'Void Walker', subtitle: 'Ep (01)', lastEdited: '2w ago', cover: 'https://picsum.photos/seed/sr9/400/400', genre: 'Fantasy', episodes: 1 },
+  { id: 1, title: 'Shadow Realm', subtitle: 'Ep (0.2)', lastEdited: '2h ago', cover: '/static/img/covers/1.jpg', genre: 'Fantasy', episodes: 4 },
+  { id: 2, title: 'Starlight', subtitle: 'Ep (0.4)', lastEdited: '5h ago', cover: '/static/img/covers/2.jpg', genre: 'Romance', episodes: 7 },
+  { id: 3, title: 'Dark Prince', subtitle: 'Ep (0.7)', lastEdited: '1d ago', cover: '/static/img/covers/3.jpg', genre: 'Action', episodes: 12 },
+  { id: 4, title: 'Neon Blade', subtitle: 'Ep (06)', lastEdited: '2d ago', cover: '/static/img/covers/4.jpg', genre: 'Sci-Fi', episodes: 6 },
+  { id: 5, title: 'Moonlit Path', subtitle: 'Ep (03)', lastEdited: '3d ago', cover: '/static/img/covers/5.jpg', genre: 'Drama', episodes: 3 },
+  { id: 6, title: 'Golden Dawn', subtitle: 'Ep (04)', lastEdited: '1w ago', cover: '/static/img/covers/6.jpg', genre: 'Fantasy', episodes: 4 },
+  { id: 7, title: 'Iron Will', subtitle: 'Ep (02)', lastEdited: '1w ago', cover: '/static/img/covers/7.jpg', genre: 'Action', episodes: 2 },
+  { id: 8, title: 'Crystal Heart', subtitle: 'Ep (05)', lastEdited: '2w ago', cover: '/static/img/covers/8.jpg', genre: 'Romance', episodes: 5 },
+  { id: 9, title: 'Void Walker', subtitle: 'Ep (01)', lastEdited: '2w ago', cover: '/static/img/covers/9.jpg', genre: 'Fantasy', episodes: 1 },
 ];
 
 const episodeData = [
@@ -42,12 +42,12 @@ const episodeData = [
 ];
 
 const panelData = [
-  { id: 1, image: 'https://picsum.photos/seed/p1/800/600', prompt: 'A dark city alleyway at night', bubbles: [{ text: 'Where am I?', x: 15, y: 10, type: 'speech' }] },
-  { id: 2, image: 'https://picsum.photos/seed/p2/800/500', prompt: 'Character looking up at the sky dramatically', bubbles: [{ text: 'The stars... they\'re falling.', x: 50, y: 8, type: 'speech' }, { text: 'This can\'t be real...', x: 10, y: 60, type: 'thought' }] },
-  { id: 3, image: 'https://picsum.photos/seed/p3/800/700', prompt: 'Two warriors facing each other in a ruined temple', bubbles: [{ text: 'You shouldn\'t have come here.', x: 8, y: 12, type: 'speech' }, { text: 'I had no choice!', x: 55, y: 15, type: 'shout' }] },
-  { id: 4, image: 'https://picsum.photos/seed/p4/800/550', prompt: 'A mysterious figure emerging from shadows', bubbles: [] },
-  { id: 5, image: 'https://picsum.photos/seed/p5/800/650', prompt: 'Dramatic closeup of character with glowing eyes', bubbles: [{ text: 'Finally... power.', x: 20, y: 65, type: 'speech' }] },
-  { id: 6, image: 'https://picsum.photos/seed/p6/800/500', prompt: 'Wide shot of a floating castle above clouds', bubbles: [] },
+  { id: 1, image: '/static/img/panels/1.jpg', prompt: 'A dark city alleyway at night, lone figure under streetlight', bubbles: [{ text: 'Where am I?', x: 15, y: 10, type: 'speech' }] },
+  { id: 2, image: '/static/img/panels/2.jpg', prompt: 'Character looking up at a crimson sky with falling stars', bubbles: [{ text: 'The stars... they\'re falling.', x: 50, y: 8, type: 'speech' }, { text: 'This can\'t be real...', x: 10, y: 60, type: 'thought' }] },
+  { id: 3, image: '/static/img/panels/3.jpg', prompt: 'Two warriors facing each other in a ruined temple', bubbles: [{ text: 'You shouldn\'t have come here.', x: 8, y: 12, type: 'speech' }, { text: 'I had no choice!', x: 55, y: 15, type: 'shout' }] },
+  { id: 4, image: '/static/img/panels/4.jpg', prompt: 'Mysterious cloaked figure emerging from dark portal', bubbles: [] },
+  { id: 5, image: '/static/img/panels/5.jpg', prompt: 'Dramatic closeup of character with glowing blue eye', bubbles: [{ text: 'Finally... power.', x: 20, y: 65, type: 'speech' }] },
+  { id: 6, image: '/static/img/panels/6.jpg', prompt: 'Wide shot of a floating castle above clouds at sunset', bubbles: [] },
 ];
 
 const characters = [
@@ -262,7 +262,7 @@ function renderSeriesDetail() {
     <div class="glass-card p-4 flex items-center gap-4 cursor-pointer" 
          onclick="navigate('editor', { episode: ${JSON.stringify(ep).replace(/'/g, "\\'")} })">
       <div class="w-16 h-20 rounded-lg overflow-hidden bg-bg-primary flex-shrink-0">
-        <img src="https://picsum.photos/seed/ep${ep.id}/160/200" class="w-full h-full object-cover" alt="Ep ${ep.number}">
+        <img src="${[seriesData[0]?.cover, seriesData[1]?.cover, seriesData[2]?.cover, seriesData[3]?.cover][ep.id - 1] || seriesData[0]?.cover}" class="w-full h-full object-cover" alt="Ep ${ep.number}">
       </div>
       <div class="flex-1 min-w-0">
         <div class="flex items-center gap-2">
