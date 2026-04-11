@@ -29,6 +29,25 @@ const state = {
   createModal: false,
   createStep: 1,
   newToon: { title: '', genre: null, coverPrompt: '', coverGenerating: false, coverReady: false },
+  // Story Mode
+  storyModeOpen: false,
+  storyModeStep: 'input', // input | analyzing | results | generating
+  storySynopsis: '',
+  storyPanels: [],
+  storyGeneratingIdx: -1,
+  // Panel Remix
+  remixOpen: false,
+  remixPanelId: null,
+  remixVariations: [],
+  remixLocks: { character: false, scene: false, mood: false },
+  remixDifference: 50,
+  remixGenerating: false,
+  // Quick Share
+  quickShareOpen: false,
+  quickSharePlatform: 'instagram',
+  quickSharePanels: [0, 1, 2],
+  quickShareGenerating: false,
+  quickShareReady: false,
 };
 
 // ===== PLACEHOLDER DATA =====
@@ -368,11 +387,11 @@ function renderEditor() {
           </div>
         </div>
         <div class="flex items-center gap-2">
+          <button class="header-btn" style="width:36px;height:36px" onclick="openStoryMode()">
+            <i class="fas fa-book-open text-sm"></i>
+          </button>
           <button class="header-btn" style="width:36px;height:36px" onclick="showShareModal()">
             <i class="fas fa-share-alt text-sm"></i>
-          </button>
-          <button class="header-btn" style="width:36px;height:36px" onclick="showToast('Search in panels coming soon!')">
-            <i class="fas fa-search text-sm"></i>
           </button>
         </div>
       </div>
@@ -407,6 +426,7 @@ function renderEditor() {
           <div class="flex items-center justify-between mb-2">
             <span class="text-xs font-semibold text-txt-secondary">Episode</span>
             <div class="flex gap-2">
+              <button onclick="openQuickShare()" class="text-txt-tertiary hover:text-txt-primary transition" style="font-size:14px" title="Quick Share"><i class="fas fa-bolt"></i></button>
               <button onclick="showShareModal()" class="text-txt-tertiary hover:text-txt-primary transition" style="font-size:14px"><i class="fas fa-share-square"></i></button>
               <button onclick="showToast('Episode settings')" class="text-txt-tertiary hover:text-txt-primary transition" style="font-size:14px"><i class="fas fa-cog"></i></button>
             </div>
@@ -496,6 +516,9 @@ function renderEditor() {
       
       ${renderShareModal()}
       ${renderPanelEditor()}
+      ${renderStoryMode()}
+      ${renderRemixPanel()}
+      ${renderQuickShare()}
     </div>
   `;
 }
@@ -512,6 +535,9 @@ function renderCanvasMode() {
           `).join('')}
           <div class="absolute bottom-2 left-2 bg-black/60 text-white text-[10px] px-2 py-0.5 rounded-md font-medium">
             ${i + 1}/${panelData.length}
+          </div>
+          <div class="absolute bottom-2 right-14 bg-cyan-500/80 text-white text-[9px] px-2 py-0.5 rounded-md font-medium cursor-pointer" onclick="event.stopPropagation(); openRemixPanel(${panel.id})">
+            <i class="fas fa-shuffle text-[8px] mr-1"></i>Remix
           </div>
           <div class="absolute bottom-2 right-2 bg-accent-purple/80 text-white text-[9px] px-2 py-0.5 rounded-md font-medium cursor-pointer" onclick="event.stopPropagation(); openPanelEditor(${panel.id})">
             <i class="fas fa-pen text-[8px] mr-1"></i>Edit
@@ -534,6 +560,14 @@ function renderFlowMode() {
             ${panel.bubbles.map(b => `
               <div class="speech-bubble ${b.type}" style="left:${b.x}%;top:${b.y}%">${b.text}</div>
             `).join('')}
+            ${state.selectedPanel === i + 1 ? `
+              <div class="absolute bottom-2 right-14 bg-cyan-500/90 text-white text-[9px] px-2 py-0.5 rounded-md font-medium cursor-pointer" onclick="event.stopPropagation(); openRemixPanel(${panel.id})">
+                <i class="fas fa-shuffle text-[8px] mr-1"></i>Remix
+              </div>
+              <div class="absolute bottom-2 right-2 bg-accent-purple/90 text-white text-[9px] px-2 py-0.5 rounded-md font-medium cursor-pointer" onclick="event.stopPropagation(); openPanelEditor(${panel.id})">
+                <i class="fas fa-pen text-[8px] mr-1"></i>Edit
+              </div>
+            ` : ''}
           </div>
         `).join('')}
       </div>
@@ -549,7 +583,7 @@ function renderToolbar() {
     { id: 'redo', icon: 'fa-redo', label: 'Redo' },
     { id: 'bubble', icon: 'fa-comment', label: 'Bubble' },
     { id: 'text', icon: 'fa-font', label: 'Text' },
-    { id: 'search', icon: 'fa-search', label: 'Search' },
+    { id: 'storymode', icon: 'fa-book-open', label: 'Story Mode' },
     { id: 'more', icon: 'fa-ellipsis-v', label: 'More' },
   ];
   
@@ -757,6 +791,13 @@ function renderShareModal() {
                 <p class="text-xs text-txt-tertiary">Print-ready comic pages</p>
               </div>
             </button>
+            <button onclick="closeShareModal(); setTimeout(()=>openQuickShare(), 300)" class="w-full p-3.5 rounded-xl bg-bg-primary border border-white/5 flex items-center gap-3 hover:bg-white/5 transition text-left">
+              <div class="w-10 h-10 rounded-lg bg-purple-500/10 flex items-center justify-center"><i class="fas fa-bolt text-purple-400"></i></div>
+              <div>
+                <p class="text-sm font-medium">Quick Share <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-accent-purple/20 text-accent-purple font-bold ml-1">NEW</span></p>
+                <p class="text-xs text-txt-tertiary">Social-media-ready teaser strip</p>
+              </div>
+            </button>
           </div>
         </div>
       </div>
@@ -803,8 +844,8 @@ function setTool(tool) {
     state.activeTool = tool;
     renderApp(); return;
   }
+  if (tool === 'storymode') { openStoryMode(); return; }
   if (tool === 'more') { showToast('More options coming soon!'); return; }
-  if (tool === 'search') { showToast('Panel search coming soon!'); return; }
   state.activeTool = tool;
   renderApp();
 }
@@ -1382,7 +1423,7 @@ function generateCover() {
         </div>
       </div>`;
     if (genBtn) { genBtn.disabled = false; genBtn.innerHTML = '<i class="fas fa-refresh mr-2"></i>Regenerate'; }
-    showToast('Cover art generated! ✨', 'fa-sparkles');
+    showToast('Cover art generated! \u2728', 'fa-sparkles');
   }, 3000);
 }
 
@@ -1528,6 +1569,881 @@ function renderCreateModal() {
     </div>
   `;
 }
+
+
+// =====================================================
+// FEATURE 1: STORY MODE - AI STORYBOARD AUTO-GENERATOR
+// =====================================================
+
+function openStoryMode() {
+  state.storyModeOpen = true;
+  state.storyModeStep = 'input';
+  state.storySynopsis = '';
+  state.storyPanels = [];
+  state.storyGeneratingIdx = -1;
+  renderApp();
+  requestAnimationFrame(() => {
+    const overlay = document.getElementById('storyModeOverlay');
+    if (overlay) overlay.classList.add('open');
+  });
+}
+
+function closeStoryMode() {
+  state.storyModeOpen = false;
+  renderApp();
+}
+
+function analyzeStory() {
+  const textarea = document.getElementById('storySynopsisInput');
+  if (textarea) state.storySynopsis = textarea.value;
+  if (!state.storySynopsis.trim()) {
+    showToast('Write your story synopsis first!', 'fa-exclamation-triangle');
+    return;
+  }
+  state.storyModeStep = 'analyzing';
+  renderApp();
+  
+  // Build the animated analysis overlay
+  const container = document.getElementById('storyAnalysisContent');
+  if (!container) return;
+  
+  const analysisSteps = [
+    { icon: 'fa-brain', label: 'Reading your synopsis...', color: '#8B5CF6', delay: 0 },
+    { icon: 'fa-sitemap', label: 'Identifying story beats...', color: '#06B6D4', delay: 800 },
+    { icon: 'fa-users', label: 'Mapping character appearances...', color: '#F59E0B', delay: 1600 },
+    { icon: 'fa-camera', label: 'Choosing compositions & angles...', color: '#10B981', delay: 2400 },
+    { icon: 'fa-masks-theater', label: 'Setting mood for each panel...', color: '#EC4899', delay: 3200 },
+    { icon: 'fa-pen-nib', label: 'Writing dialogue suggestions...', color: '#F2F2F2', delay: 4000 },
+  ];
+  
+  analysisSteps.forEach((step, i) => {
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.className = 'flex items-center gap-3 py-2';
+      el.style.cssText = 'opacity:0;transform:translateX(-10px);transition:all 0.3s ease';
+      el.innerHTML = `
+        <div class="w-7 h-7 rounded-lg flex items-center justify-center" style="background:${step.color}15">
+          <i class="fas ${step.icon} text-xs" style="color:${step.color}"></i>
+        </div>
+        <span class="text-sm" style="color:${step.color}">${step.label}</span>
+        <i class="fas fa-check-circle text-[10px] ml-auto" style="color:${step.color};opacity:0" id="storyCheck${i}"></i>
+      `;
+      container.appendChild(el);
+      requestAnimationFrame(() => { el.style.opacity = '1'; el.style.transform = 'translateX(0)'; });
+      // Mark done after a moment
+      setTimeout(() => {
+        const check = document.getElementById(`storyCheck${i}`);
+        if (check) check.style.opacity = '1';
+      }, 500);
+    }, step.delay);
+  });
+  
+  // Generate the panel breakdown
+  setTimeout(() => {
+    state.storyPanels = generateStoryboardPanels(state.storySynopsis);
+    state.storyModeStep = 'results';
+    renderApp();
+    requestAnimationFrame(() => {
+      const overlay = document.getElementById('storyModeOverlay');
+      if (overlay) overlay.classList.add('open');
+    });
+  }, 5200);
+}
+
+function generateStoryboardPanels(synopsis) {
+  // AI-simulated panel breakdown based on story length
+  const panelTemplates = [
+    { composition: 'Wide Shot', mood: 'Epic', type: 'Reveal', prompt: '', dialogue: '', scene: 'Outdoor' },
+    { composition: 'Medium Shot', mood: 'Dramatic', type: 'Dialog', prompt: '', dialogue: '', scene: 'Indoor' },
+    { composition: 'Close-up', mood: 'Intense', type: 'Emotional', prompt: '', dialogue: '', scene: '' },
+    { composition: 'Action Shot', mood: 'Intense', type: 'Action', prompt: '', dialogue: '', scene: '' },
+    { composition: 'Over Shoulder', mood: 'Mysterious', type: 'Dialog', prompt: '', dialogue: '', scene: '' },
+    { composition: 'Wide Shot', mood: 'Dramatic', type: 'Transition', prompt: '', dialogue: '', scene: '' },
+    { composition: 'Low Angle', mood: 'Epic', type: 'Reveal', prompt: '', dialogue: '', scene: '' },
+    { composition: 'Close-up', mood: 'Tender', type: 'Emotional', prompt: '', dialogue: '', scene: '' },
+  ];
+  
+  // Generate contextual prompts from synopsis keywords
+  const words = synopsis.toLowerCase().split(/\s+/);
+  const hasCity = words.some(w => ['city', 'urban', 'street', 'neon', 'building'].includes(w));
+  const hasForest = words.some(w => ['forest', 'tree', 'wood', 'nature', 'wild'].includes(w));
+  const hasBattle = words.some(w => ['battle', 'fight', 'war', 'attack', 'weapon', 'sword'].includes(w));
+  const hasLove = words.some(w => ['love', 'heart', 'romance', 'kiss', 'together'].includes(w));
+  const hasMagic = words.some(w => ['magic', 'power', 'spell', 'enchant', 'mystical', 'dragon'].includes(w));
+  
+  const generatedPanels = [
+    {
+      num: 1, composition: 'Wide Shot', mood: 'Epic', type: 'Reveal', scene: hasCity ? 'City' : hasForest ? 'Forest' : 'Outdoor',
+      prompt: `Establishing wide shot: ${synopsis.slice(0, 60)}...`,
+      dialogue: '',
+      auto_prompt: `Wide establishing shot of the story's world, ${hasCity ? 'towering dark cityscape with neon lights' : hasForest ? 'ancient mystical forest with towering trees' : 'vast dramatic landscape'}, atmospheric perspective, Korean manhwa style`,
+    },
+    {
+      num: 2, composition: 'Medium Shot', mood: 'Mysterious', type: 'Dialog', scene: 'Indoor',
+      prompt: 'Main character introduction - first appearance',
+      dialogue: 'Something feels... different today.',
+      auto_prompt: 'Medium shot introducing main character, standing in dim interior space, looking contemplative, atmospheric lighting from window, Korean manhwa style',
+    },
+    {
+      num: 3, composition: 'Close-up', mood: 'Intense', type: 'Emotional', scene: '',
+      prompt: 'Inciting incident - moment of realization',
+      dialogue: 'No... this can\'t be happening.',
+      auto_prompt: 'Extreme close-up of character\'s face showing shock and realization, dramatic lighting emphasizing eyes, wind effect on hair, Korean manhwa style',
+    },
+    {
+      num: 4, composition: 'Action Shot', mood: hasBattle ? 'Intense' : 'Dramatic', type: 'Action', scene: hasCity ? 'City' : 'Ruins',
+      prompt: hasBattle ? 'First confrontation - action sequence' : 'Rising tension - dramatic moment',
+      dialogue: hasBattle ? 'I won\'t back down!' : '',
+      auto_prompt: hasBattle ? 'Dynamic action shot, character in combat stance, motion lines, debris flying, dramatic perspective, Korean manhwa style' : 'Dramatic mid-action shot, character running or in motion, environment reacting, speed lines, Korean manhwa style',
+    },
+    {
+      num: 5, composition: 'Over Shoulder', mood: hasLove ? 'Romantic' : 'Mysterious', type: 'Dialog', scene: hasCity ? 'City' : 'Indoor',
+      prompt: 'Key encounter - meeting an important character',
+      dialogue: hasLove ? 'I\'ve been looking for you.' : 'You know what they say about this place?',
+      auto_prompt: hasLove ? 'Over-the-shoulder shot, two characters facing each other in golden light, intimate atmosphere, soft bokeh, Korean manhwa style' : 'Over-the-shoulder shot revealing mysterious figure, dim atmospheric lighting, tension in the air, Korean manhwa style',
+    },
+    {
+      num: 6, composition: 'Bird\'s Eye', mood: 'Epic', type: 'Transition', scene: hasMagic ? 'Space' : 'Mountain',
+      prompt: 'Mid-story transition - escalation of stakes',
+      dialogue: '',
+      auto_prompt: hasMagic ? 'Bird\'s eye view of magical energy erupting from the ground, swirling cosmos above, particles of light, Korean manhwa style' : 'Bird\'s eye view of vast landscape, tiny figures below emphasizing scale, dramatic clouds, Korean manhwa style',
+    },
+    {
+      num: 7, composition: 'Low Angle', mood: 'Dramatic', type: 'Cliffhanger', scene: 'Ruins',
+      prompt: 'Climax build-up - confrontation or revelation',
+      dialogue: 'It was you all along...',
+      auto_prompt: 'Low angle dramatic shot looking up at imposing figure silhouetted against stormy sky, cape/hair flowing, power emanating, Korean manhwa style',
+    },
+    {
+      num: 8, composition: 'Split Panel', mood: 'Melancholy', type: 'Cliffhanger', scene: '',
+      prompt: 'Episode ending - cliffhanger',
+      dialogue: 'To be continued...',
+      auto_prompt: 'Split panel composition, left side showing character walking away into light, right side showing darkness closing in, poetic contrast, Korean manhwa style',
+    },
+  ];
+  
+  return generatedPanels;
+}
+
+function editStoryPanel(idx) {
+  const panel = state.storyPanels[idx];
+  if (!panel) return;
+  
+  const card = document.getElementById(`storyCard-${idx}`);
+  if (!card) return;
+  
+  card.innerHTML = `
+    <div class="p-3">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-[10px] font-bold text-accent-purple">PANEL ${panel.num}</span>
+        <button onclick="saveStoryPanel(${idx})" class="text-[10px] text-green-400 font-semibold"><i class="fas fa-check mr-1"></i>Save</button>
+      </div>
+      <textarea id="storyPanelPrompt-${idx}" class="input-field text-xs mb-2" rows="2" style="padding:8px 10px">${panel.prompt}</textarea>
+      <input id="storyPanelDialogue-${idx}" class="input-field text-xs" style="padding:8px 10px" placeholder="Dialogue (optional)" value="${panel.dialogue}">
+      <div class="flex gap-1.5 mt-2 flex-wrap">
+        ${promptChips.composition.slice(0, 5).map(c => `
+          <span class="text-[9px] px-2 py-0.5 rounded-full cursor-pointer ${panel.composition === c ? 'bg-accent-purple/20 text-accent-purple' : 'bg-white/5 text-txt-tertiary'}" 
+            onclick="document.getElementById('storyPanelPrompt-${idx}').value += ' ${c.toLowerCase()} shot,'">${c}</span>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function saveStoryPanel(idx) {
+  const promptEl = document.getElementById(`storyPanelPrompt-${idx}`);
+  const dialogueEl = document.getElementById(`storyPanelDialogue-${idx}`);
+  if (promptEl) state.storyPanels[idx].prompt = promptEl.value;
+  if (dialogueEl) state.storyPanels[idx].dialogue = dialogueEl.value;
+  showToast('Panel updated!');
+  renderApp();
+  requestAnimationFrame(() => {
+    const overlay = document.getElementById('storyModeOverlay');
+    if (overlay) overlay.classList.add('open');
+  });
+}
+
+function removeStoryPanel(idx) {
+  state.storyPanels.splice(idx, 1);
+  state.storyPanels.forEach((p, i) => p.num = i + 1);
+  showToast('Panel removed');
+  renderApp();
+  requestAnimationFrame(() => {
+    const overlay = document.getElementById('storyModeOverlay');
+    if (overlay) overlay.classList.add('open');
+  });
+}
+
+function generateAllStoryPanels() {
+  state.storyModeStep = 'generating';
+  state.storyGeneratingIdx = 0;
+  renderApp();
+  requestAnimationFrame(() => {
+    const overlay = document.getElementById('storyModeOverlay');
+    if (overlay) overlay.classList.add('open');
+  });
+  
+  // Simulate generating each panel sequentially
+  function genNext(idx) {
+    if (idx >= state.storyPanels.length) {
+      // All done
+      setTimeout(() => {
+        state.storyModeStep = 'results';
+        state.storyGeneratingIdx = -1;
+        closeStoryMode();
+        showToast(`Storyboard complete! ${state.storyPanels.length} panels generated \u2728`, 'fa-sparkles');
+      }, 500);
+      return;
+    }
+    state.storyGeneratingIdx = idx;
+    // Update the UI
+    const indicator = document.getElementById(`storyGenIndicator-${idx}`);
+    if (indicator) {
+      indicator.innerHTML = `<i class="fas fa-spinner fa-spin text-accent-purple text-xs"></i>`;
+    }
+    
+    setTimeout(() => {
+      // Mark as done
+      if (indicator) {
+        indicator.innerHTML = `<i class="fas fa-check-circle text-green-400 text-xs"></i>`;
+      }
+      // Update progress bar
+      const bar = document.getElementById('storyGenProgress');
+      if (bar) bar.style.width = `${((idx + 1) / state.storyPanels.length * 100)}%`;
+      const label = document.getElementById('storyGenLabel');
+      if (label) label.textContent = `Generating panel ${idx + 1} of ${state.storyPanels.length}...`;
+      
+      genNext(idx + 1);
+    }, 1200 + Math.random() * 800);
+  }
+  
+  genNext(0);
+}
+
+function renderStoryMode() {
+  if (!state.storyModeOpen) return '';
+  
+  let content = '';
+  
+  if (state.storyModeStep === 'input') {
+    content = `
+      <div style="width:100%;max-width:430px;height:100%;display:flex;flex-direction:column;margin:0 auto" onclick="event.stopPropagation()">
+        <div class="page-header" style="padding:14px 16px;flex-shrink:0">
+          <button class="header-btn" style="width:36px;height:36px" onclick="closeStoryMode()">
+            <i class="fas fa-arrow-left text-sm"></i>
+          </button>
+          <h1 class="text-base font-bold"><i class="fas fa-book-open mr-2 text-accent-purple"></i>Story Mode</h1>
+          <div style="width:36px"></div>
+        </div>
+        <div class="flex-1 overflow-y-auto px-5 pb-8">
+          <!-- Intro -->
+          <div class="glass-card p-4 mb-5">
+            <div class="flex items-start gap-3">
+              <div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style="background:linear-gradient(135deg, rgba(139,92,246,0.2), rgba(6,182,212,0.2))">
+                <i class="fas fa-wand-magic-sparkles text-accent-purple"></i>
+              </div>
+              <div>
+                <p class="text-sm font-semibold">AI Storyboard Generator</p>
+                <p class="text-xs text-txt-secondary mt-1 leading-relaxed">Write a synopsis of your episode and AI will break it into panels with compositions, moods, dialogue, and ready-to-generate prompts.</p>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Synopsis Input -->
+          <div>
+            <label class="text-xs text-txt-secondary mb-2 block font-medium">Episode Synopsis</label>
+            <textarea id="storySynopsisInput" class="input-field resize-none text-sm leading-relaxed" rows="7"
+              placeholder="Tell your story in 2-3 paragraphs...&#10;&#10;Example: Kai wakes up in a dark alleyway with no memory. The city around him is burning. He discovers he has strange powers when a shadow creature attacks. A mysterious woman named Luna appears and tells him the world is ending. They must reach the Crystal Tower before midnight..."
+              style="min-height:160px">${state.storySynopsis}</textarea>
+            <p class="text-[10px] text-txt-tertiary mt-2"><i class="fas fa-lightbulb mr-1 text-yellow-400"></i>Tip: Include character names, locations, key events, and emotional beats for better results.</p>
+          </div>
+          
+          <!-- Quick Templates -->
+          <div class="mt-5">
+            <p class="text-xs text-txt-tertiary font-semibold uppercase tracking-wider mb-2">Quick Templates</p>
+            <div class="space-y-2">
+              ${[
+                { label: 'Action Chase', icon: 'fa-bolt', text: 'The hero discovers they are being hunted. A dramatic chase through the city ensues. They encounter an ally who helps them escape. The villain reveals themselves at the end.' },
+                { label: 'Mystery Reveal', icon: 'fa-eye', text: 'Strange events are happening in a quiet town. The protagonist investigates and discovers clues. Each clue leads deeper into a conspiracy. The shocking truth is revealed in a confrontation.' },
+                { label: 'Emotional Arc', icon: 'fa-heart', text: 'Two characters meet for the first time under unusual circumstances. They clash but are forced to work together. Through shared hardship, they develop a deep bond. A sacrifice tests the strength of their connection.' },
+              ].map(t => `
+                <button onclick="document.getElementById('storySynopsisInput').value='${t.text}'; state.storySynopsis='${t.text}';" 
+                  class="w-full p-3 rounded-xl bg-bg-primary border border-white/5 flex items-center gap-3 hover:bg-white/5 transition text-left">
+                  <div class="w-8 h-8 rounded-lg bg-accent-purple/10 flex items-center justify-center flex-shrink-0"><i class="fas ${t.icon} text-accent-purple text-xs"></i></div>
+                  <div>
+                    <p class="text-xs font-medium">${t.label}</p>
+                    <p class="text-[10px] text-txt-tertiary mt-0.5 line-clamp-1">${t.text.slice(0, 60)}...</p>
+                  </div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+        
+        <!-- Bottom Action -->
+        <div class="px-5 pb-8 pt-3" style="border-top:1px solid var(--glass-border)">
+          <button onclick="analyzeStory()" class="gradient-btn w-full py-3.5 rounded-xl text-white font-semibold text-[15px] relative z-10">
+            <i class="fas fa-brain mr-2"></i>Analyze & Break Down
+          </button>
+        </div>
+      </div>
+    `;
+  } else if (state.storyModeStep === 'analyzing') {
+    content = `
+      <div style="width:100%;max-width:430px;height:100%;display:flex;flex-direction:column;margin:0 auto;justify-content:center;padding:24px" onclick="event.stopPropagation()">
+        <div class="text-center mb-8">
+          <div class="w-16 h-16 rounded-2xl generating flex items-center justify-center mx-auto mb-4" style="background:rgba(139,92,246,0.15)">
+            <i class="fas fa-brain text-accent-purple text-2xl"></i>
+          </div>
+          <h2 class="text-lg font-bold mb-1">Analyzing Your Story</h2>
+          <p class="text-xs text-txt-tertiary">AI is breaking down your synopsis into panels...</p>
+        </div>
+        <div id="storyAnalysisContent" class="space-y-1"></div>
+      </div>
+    `;
+  } else if (state.storyModeStep === 'results') {
+    content = `
+      <div style="width:100%;max-width:430px;height:100%;display:flex;flex-direction:column;margin:0 auto" onclick="event.stopPropagation()">
+        <div class="page-header" style="padding:14px 16px;flex-shrink:0">
+          <button class="header-btn" style="width:36px;height:36px" onclick="state.storyModeStep='input'; renderApp(); requestAnimationFrame(()=>{const o=document.getElementById('storyModeOverlay');if(o)o.classList.add('open')})">
+            <i class="fas fa-arrow-left text-sm"></i>
+          </button>
+          <h1 class="text-base font-bold"><i class="fas fa-film mr-2 text-accent-cyan"></i>Storyboard</h1>
+          <span class="text-[11px] text-txt-tertiary">${state.storyPanels.length} panels</span>
+        </div>
+        <div class="flex-1 overflow-y-auto px-4 pb-8">
+          <!-- Summary -->
+          <div class="glass-card p-3 mb-4" style="border-color:rgba(6,182,212,0.2)">
+            <p class="text-[10px] text-accent-cyan font-semibold uppercase tracking-wider mb-1"><i class="fas fa-check-circle mr-1"></i>AI Analysis Complete</p>
+            <p class="text-xs text-txt-secondary">${state.storyPanels.length} panels planned. Tap any card to edit the prompt before generating.</p>
+          </div>
+          
+          <!-- Panel Cards -->
+          <div class="space-y-3">
+            ${state.storyPanels.map((panel, i) => `
+              <div id="storyCard-${i}" class="glass-card overflow-hidden">
+                <div class="p-3">
+                  <div class="flex items-start justify-between mb-2">
+                    <div class="flex items-center gap-2">
+                      <span class="text-[10px] font-bold text-accent-purple bg-accent-purple/10 px-2 py-0.5 rounded-full">P${panel.num}</span>
+                      <div class="flex gap-1">
+                        <span class="text-[9px] px-1.5 py-0.5 rounded bg-white/5 text-txt-tertiary">${panel.composition}</span>
+                        <span class="text-[9px] px-1.5 py-0.5 rounded bg-white/5 text-txt-tertiary">${panel.mood}</span>
+                        <span class="text-[9px] px-1.5 py-0.5 rounded bg-white/5 text-txt-tertiary">${panel.type}</span>
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                      <button onclick="editStoryPanel(${i})" class="text-[10px] text-txt-tertiary hover:text-accent-purple"><i class="fas fa-pen"></i></button>
+                      <button onclick="removeStoryPanel(${i})" class="text-[10px] text-txt-tertiary hover:text-red-400"><i class="fas fa-trash"></i></button>
+                    </div>
+                  </div>
+                  <p class="text-xs text-txt-primary leading-relaxed">${panel.prompt}</p>
+                  ${panel.dialogue ? `
+                    <div class="mt-2 flex items-start gap-2">
+                      <i class="fas fa-comment text-[10px] text-accent-cyan mt-0.5"></i>
+                      <p class="text-[11px] text-accent-cyan italic">"${panel.dialogue}"</p>
+                    </div>
+                  ` : ''}
+                  ${panel.scene ? `<span class="text-[9px] px-1.5 py-0.5 rounded bg-green-500/10 text-green-400 mt-2 inline-block">${panel.scene}</span>` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+        
+        <!-- Bottom Action -->
+        <div class="px-5 pb-8 pt-3" style="border-top:1px solid var(--glass-border)">
+          <button onclick="generateAllStoryPanels()" class="gradient-btn w-full py-3.5 rounded-xl text-white font-semibold text-[15px] relative z-10">
+            <i class="fas fa-wand-magic-sparkles mr-2"></i>Generate All ${state.storyPanels.length} Panels
+          </button>
+          <p class="text-[10px] text-txt-tertiary text-center mt-2">Korean manhwa style + anti-anime-eyes enforced automatically</p>
+        </div>
+      </div>
+    `;
+  } else if (state.storyModeStep === 'generating') {
+    content = `
+      <div style="width:100%;max-width:430px;height:100%;display:flex;flex-direction:column;margin:0 auto" onclick="event.stopPropagation()">
+        <div class="page-header" style="padding:14px 16px;flex-shrink:0">
+          <div style="width:36px"></div>
+          <h1 class="text-base font-bold gradient-text"><i class="fas fa-wand-magic-sparkles mr-2"></i>Generating...</h1>
+          <div style="width:36px"></div>
+        </div>
+        <div class="flex-1 overflow-y-auto px-5 pb-8">
+          <!-- Progress -->
+          <div class="mb-6">
+            <div class="flex items-center justify-between mb-2">
+              <span id="storyGenLabel" class="text-xs text-txt-secondary">Generating panel 1 of ${state.storyPanels.length}...</span>
+              <span class="text-xs text-accent-purple font-medium">${state.storyGeneratingIdx + 1}/${state.storyPanels.length}</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-bg-secondary overflow-hidden">
+              <div id="storyGenProgress" class="h-full rounded-full transition-all duration-500" style="width:${(state.storyGeneratingIdx + 1) / state.storyPanels.length * 100}%;background:linear-gradient(90deg,#8B5CF6,#06B6D4)"></div>
+            </div>
+          </div>
+          
+          <!-- Panel List with indicators -->
+          <div class="space-y-2">
+            ${state.storyPanels.map((panel, i) => `
+              <div class="flex items-center gap-3 py-2 px-3 rounded-xl ${i <= state.storyGeneratingIdx ? 'bg-white/[0.02]' : ''}" style="border:1px solid ${i === state.storyGeneratingIdx ? 'var(--accent-purple)' : 'transparent'}">
+                <div id="storyGenIndicator-${i}" class="w-6 h-6 flex items-center justify-center flex-shrink-0">
+                  ${i < state.storyGeneratingIdx ? '<i class="fas fa-check-circle text-green-400 text-xs"></i>' : 
+                    i === state.storyGeneratingIdx ? '<i class="fas fa-spinner fa-spin text-accent-purple text-xs"></i>' : 
+                    '<div class="w-3 h-3 rounded-full bg-white/10"></div>'}
+                </div>
+                <div class="flex-1 min-w-0">
+                  <p class="text-xs font-medium ${i <= state.storyGeneratingIdx ? 'text-txt-primary' : 'text-txt-tertiary'} truncate">Panel ${panel.num}: ${panel.prompt.slice(0, 40)}...</p>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+          
+          <!-- Style reminder -->
+          <div class="glass-card p-3 mt-5" style="border-color:rgba(139,92,246,0.2)">
+            <div class="flex items-center gap-2">
+              <i class="fas fa-shield-halved text-accent-purple text-xs"></i>
+              <p class="text-[10px] text-txt-tertiary">Style enforcement active: Korean manhwa, naturally proportioned eyes, clean linework</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+  
+  return `
+    <div class="modal-overlay ${state.storyModeOpen ? 'open' : ''}" id="storyModeOverlay" style="background:rgba(11,11,13,0.97);padding:0;flex-direction:column">
+      ${content}
+    </div>
+  `;
+}
+
+
+// =====================================================
+// FEATURE 2: PANEL REMIX - VARIATION & ITERATION
+// =====================================================
+
+function openRemixPanel(panelId) {
+  const panel = panelData.find(p => p.id === panelId);
+  if (!panel) return;
+  
+  state.remixOpen = true;
+  state.remixPanelId = panelId;
+  state.remixLocks = { character: false, scene: false, mood: false };
+  state.remixDifference = 50;
+  state.remixGenerating = false;
+  
+  // Generate 4 simulated variations (with different panel images)
+  const imgs = [1, 2, 3, 4, 5, 6];
+  const currentImgNum = parseInt(panel.image.match(/(\d+)\.jpg/)?.[1] || '1');
+  const available = imgs.filter(n => n !== currentImgNum);
+  state.remixVariations = [];
+  for (let i = 0; i < 4; i++) {
+    state.remixVariations.push({
+      image: `/static/img/panels/${available[i % available.length]}.jpg`,
+      label: ['Angle shift', 'Mood shift', 'Reframe', 'Dramatic'][i],
+      selected: false,
+    });
+  }
+  
+  renderApp();
+  requestAnimationFrame(() => {
+    const overlay = document.getElementById('remixOverlay');
+    if (overlay) overlay.classList.add('open');
+  });
+}
+
+function closeRemixPanel() {
+  state.remixOpen = false;
+  renderApp();
+}
+
+function toggleRemixLock(key) {
+  state.remixLocks[key] = !state.remixLocks[key];
+  renderApp();
+  requestAnimationFrame(() => {
+    const overlay = document.getElementById('remixOverlay');
+    if (overlay) overlay.classList.add('open');
+  });
+}
+
+function setRemixDifference(val) {
+  state.remixDifference = parseInt(val);
+  const label = document.getElementById('remixDiffLabel');
+  if (label) label.textContent = val + '%';
+}
+
+function selectRemixVariation(idx) {
+  state.remixVariations.forEach((v, i) => v.selected = (i === idx));
+  renderApp();
+  requestAnimationFrame(() => {
+    const overlay = document.getElementById('remixOverlay');
+    if (overlay) overlay.classList.add('open');
+  });
+}
+
+function applyRemixVariation() {
+  const selected = state.remixVariations.find(v => v.selected);
+  if (!selected) {
+    showToast('Select a variation first!', 'fa-exclamation-triangle');
+    return;
+  }
+  const panel = panelData.find(p => p.id === state.remixPanelId);
+  if (panel) {
+    panel.image = selected.image;
+  }
+  closeRemixPanel();
+  showToast('Panel remixed! \u2728', 'fa-sparkles');
+}
+
+function regenerateRemix() {
+  state.remixGenerating = true;
+  renderApp();
+  requestAnimationFrame(() => {
+    const overlay = document.getElementById('remixOverlay');
+    if (overlay) overlay.classList.add('open');
+  });
+  
+  setTimeout(() => {
+    // Shuffle the variations
+    const imgs = [1, 2, 3, 4, 5, 6];
+    const shuffled = imgs.sort(() => Math.random() - 0.5);
+    state.remixVariations = state.remixVariations.map((v, i) => ({
+      ...v,
+      image: `/static/img/panels/${shuffled[i % shuffled.length]}.jpg`,
+      selected: false,
+    }));
+    state.remixGenerating = false;
+    showToast('New variations ready!');
+    renderApp();
+    requestAnimationFrame(() => {
+      const overlay = document.getElementById('remixOverlay');
+      if (overlay) overlay.classList.add('open');
+    });
+  }, 2000);
+}
+
+function renderRemixPanel() {
+  if (!state.remixOpen) return '';
+  const panel = panelData.find(p => p.id === state.remixPanelId);
+  if (!panel) return '';
+  
+  return `
+    <div class="modal-overlay ${state.remixOpen ? 'open' : ''}" id="remixOverlay" style="background:rgba(11,11,13,0.97);padding:0;flex-direction:column">
+      <div style="width:100%;max-width:430px;height:100%;display:flex;flex-direction:column;margin:0 auto" onclick="event.stopPropagation()">
+        <!-- Header -->
+        <div class="page-header" style="padding:14px 16px;flex-shrink:0">
+          <button class="header-btn" style="width:36px;height:36px" onclick="closeRemixPanel()">
+            <i class="fas fa-arrow-left text-sm"></i>
+          </button>
+          <h1 class="text-base font-bold"><i class="fas fa-shuffle mr-2 text-accent-cyan"></i>Panel Remix</h1>
+          <div style="width:36px"></div>
+        </div>
+        
+        <div class="flex-1 overflow-y-auto px-4 pb-8">
+          <!-- Original Panel -->
+          <div class="mb-4">
+            <p class="text-[10px] text-txt-tertiary font-semibold uppercase tracking-wider mb-2">Original</p>
+            <div class="rounded-xl overflow-hidden border border-white/10" style="max-height:160px">
+              <img src="${panel.image}" class="w-full object-cover" alt="Original" style="max-height:160px">
+            </div>
+            <p class="text-[10px] text-txt-tertiary mt-1.5 italic">"${panel.prompt}"</p>
+          </div>
+          
+          <!-- Lock Controls -->
+          <div class="mb-4">
+            <p class="text-[10px] text-txt-tertiary font-semibold uppercase tracking-wider mb-2">Lock Elements</p>
+            <div class="flex gap-2">
+              ${['character', 'scene', 'mood'].map(key => `
+                <button onclick="toggleRemixLock('${key}')" 
+                  class="flex-1 py-2.5 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 transition
+                    ${state.remixLocks[key] ? 'bg-accent-purple/20 text-accent-purple border border-accent-purple/40' : 'bg-bg-secondary text-txt-tertiary border border-white/5'}">
+                  <i class="fas ${state.remixLocks[key] ? 'fa-lock' : 'fa-lock-open'} text-[10px]"></i>
+                  ${key.charAt(0).toUpperCase() + key.slice(1)}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+          
+          <!-- Difference Slider -->
+          <div class="mb-5">
+            <div class="flex items-center justify-between mb-2">
+              <p class="text-[10px] text-txt-tertiary font-semibold uppercase tracking-wider">How Different?</p>
+              <span id="remixDiffLabel" class="text-xs text-accent-purple font-medium">${state.remixDifference}%</span>
+            </div>
+            <div class="relative">
+              <input type="range" min="10" max="100" value="${state.remixDifference}" 
+                oninput="setRemixDifference(this.value)"
+                class="remix-slider w-full">
+              <div class="flex justify-between text-[9px] text-txt-tertiary mt-1">
+                <span>Subtle</span>
+                <span>Moderate</span>
+                <span>Wild</span>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Variations Grid -->
+          <div class="mb-4">
+            <div class="flex items-center justify-between mb-2">
+              <p class="text-[10px] text-txt-tertiary font-semibold uppercase tracking-wider">Variations</p>
+              <button onclick="regenerateRemix()" class="text-[10px] text-accent-cyan font-medium ${state.remixGenerating ? 'opacity-50' : ''}">
+                <i class="fas ${state.remixGenerating ? 'fa-spinner fa-spin' : 'fa-refresh'} mr-1"></i>${state.remixGenerating ? 'Generating...' : 'Regenerate'}
+              </button>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              ${state.remixVariations.map((v, i) => `
+                <div class="relative rounded-xl overflow-hidden cursor-pointer transition-all ${v.selected ? 'ring-2 ring-accent-purple ring-offset-2 ring-offset-bg-primary' : 'border border-white/10'}" 
+                  onclick="selectRemixVariation(${i})"
+                  style="${state.remixGenerating ? 'opacity:0.4;pointer-events:none' : ''}">
+                  <img src="${v.image}" class="w-full aspect-[4/3] object-cover" alt="Variation ${i + 1}" loading="lazy">
+                  <div class="absolute bottom-0 inset-x-0 p-2 bg-gradient-to-t from-black/70 to-transparent">
+                    <div class="flex items-center justify-between">
+                      <span class="text-[10px] font-medium text-white/80">${v.label}</span>
+                      ${v.selected ? '<i class="fas fa-check-circle text-accent-purple text-sm"></i>' : ''}
+                    </div>
+                  </div>
+                  ${state.remixGenerating ? `
+                    <div class="absolute inset-0 flex items-center justify-center bg-bg-primary/50">
+                      <div class="skeleton" style="width:40px;height:40px;border-radius:12px"></div>
+                    </div>
+                  ` : ''}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+        
+        <!-- Bottom Action -->
+        <div class="px-5 pb-8 pt-3" style="border-top:1px solid var(--glass-border)">
+          <button onclick="applyRemixVariation()" 
+            class="gradient-btn w-full py-3.5 rounded-xl text-white font-semibold text-[15px] relative z-10 ${!state.remixVariations.some(v => v.selected) ? 'opacity-50' : ''}">
+            <i class="fas fa-check mr-2"></i>Apply Variation
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+
+// =====================================================
+// FEATURE 3: QUICK SHARE - SOCIAL MEDIA TEASER EXPORT
+// =====================================================
+
+function openQuickShare() {
+  state.quickShareOpen = true;
+  state.quickSharePlatform = 'instagram';
+  state.quickSharePanels = [0, 1, 2];
+  state.quickShareGenerating = false;
+  state.quickShareReady = false;
+  renderApp();
+  requestAnimationFrame(() => {
+    const overlay = document.getElementById('quickShareOverlay');
+    if (overlay) overlay.classList.add('open');
+  });
+}
+
+function closeQuickShare() {
+  state.quickShareOpen = false;
+  renderApp();
+}
+
+function setQuickSharePlatform(platform) {
+  state.quickSharePlatform = platform;
+  state.quickShareReady = false;
+  renderApp();
+  requestAnimationFrame(() => {
+    const overlay = document.getElementById('quickShareOverlay');
+    if (overlay) overlay.classList.add('open');
+  });
+}
+
+function toggleQuickSharePanel(idx) {
+  const pos = state.quickSharePanels.indexOf(idx);
+  if (pos > -1) {
+    if (state.quickSharePanels.length <= 1) { showToast('Select at least 1 panel', 'fa-exclamation-triangle'); return; }
+    state.quickSharePanels.splice(pos, 1);
+  } else {
+    if (state.quickSharePanels.length >= 4) { showToast('Maximum 4 panels for teaser', 'fa-exclamation-triangle'); return; }
+    state.quickSharePanels.push(idx);
+  }
+  state.quickShareReady = false;
+  renderApp();
+  requestAnimationFrame(() => {
+    const overlay = document.getElementById('quickShareOverlay');
+    if (overlay) overlay.classList.add('open');
+  });
+}
+
+function generateQuickShare() {
+  state.quickShareGenerating = true;
+  renderApp();
+  requestAnimationFrame(() => {
+    const overlay = document.getElementById('quickShareOverlay');
+    if (overlay) overlay.classList.add('open');
+  });
+  
+  setTimeout(() => {
+    state.quickShareGenerating = false;
+    state.quickShareReady = true;
+    showToast('Teaser ready! \u2728', 'fa-sparkles');
+    renderApp();
+    requestAnimationFrame(() => {
+      const overlay = document.getElementById('quickShareOverlay');
+      if (overlay) overlay.classList.add('open');
+    });
+  }, 2500);
+}
+
+function renderQuickShare() {
+  if (!state.quickShareOpen) return '';
+  
+  const series = state.currentSeries || seriesData[0];
+  const platformConfig = {
+    instagram: { label: 'Instagram Story', ratio: '9:16', icon: 'fa-instagram', color: '#E4405F', w: 180, h: 320 },
+    tiktok: { label: 'TikTok', ratio: '9:16', icon: 'fa-tiktok', color: '#000000', w: 180, h: 320 },
+    twitter: { label: 'X / Twitter', ratio: '16:9', icon: 'fa-x-twitter', color: '#1DA1F2', w: 280, h: 158 },
+    square: { label: 'Square Post', ratio: '1:1', icon: 'fa-square', color: '#8B5CF6', w: 240, h: 240 },
+  };
+  
+  const currentPlatform = platformConfig[state.quickSharePlatform];
+  const selectedPanelImages = state.quickSharePanels.sort((a,b)=>a-b).map(idx => panelData[idx]);
+  
+  // Build preview
+  const previewPanels = selectedPanelImages.filter(Boolean).map(p => `
+    <div style="flex:1;overflow:hidden">
+      <img src="${p.image}" style="width:100%;height:100%;object-fit:cover;display:block" alt="">
+    </div>
+  `).join('');
+  
+  const isVertical = ['instagram', 'tiktok'].includes(state.quickSharePlatform);
+  
+  return `
+    <div class="modal-overlay ${state.quickShareOpen ? 'open' : ''}" id="quickShareOverlay" style="background:rgba(11,11,13,0.97);padding:0;flex-direction:column">
+      <div style="width:100%;max-width:430px;height:100%;display:flex;flex-direction:column;margin:0 auto" onclick="event.stopPropagation()">
+        <!-- Header -->
+        <div class="page-header" style="padding:14px 16px;flex-shrink:0">
+          <button class="header-btn" style="width:36px;height:36px" onclick="closeQuickShare()">
+            <i class="fas fa-arrow-left text-sm"></i>
+          </button>
+          <h1 class="text-base font-bold"><i class="fas fa-bolt mr-2 text-yellow-400"></i>Quick Share</h1>
+          <div style="width:36px"></div>
+        </div>
+        
+        <div class="flex-1 overflow-y-auto px-4 pb-8">
+          <!-- Platform Selector -->
+          <div class="mb-5">
+            <p class="text-[10px] text-txt-tertiary font-semibold uppercase tracking-wider mb-2">Platform</p>
+            <div class="flex gap-2">
+              ${Object.entries(platformConfig).map(([key, cfg]) => `
+                <button onclick="setQuickSharePlatform('${key}')" 
+                  class="flex-1 py-2.5 rounded-xl text-[11px] font-medium flex flex-col items-center gap-1 transition
+                    ${state.quickSharePlatform === key ? 'bg-accent-purple/20 text-accent-purple border border-accent-purple/40' : 'bg-bg-secondary text-txt-tertiary border border-white/5'}">
+                  <i class="fab ${cfg.icon} text-sm"></i>
+                  ${cfg.ratio}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+          
+          <!-- Panel Selection -->
+          <div class="mb-5">
+            <p class="text-[10px] text-txt-tertiary font-semibold uppercase tracking-wider mb-2">Select Panels <span class="text-accent-cyan">(${state.quickSharePanels.length}/4)</span></p>
+            <div class="flex gap-2 overflow-x-auto pb-1" style="-webkit-overflow-scrolling:touch">
+              ${panelData.map((p, i) => `
+                <div class="flex-shrink-0 w-14 h-[72px] rounded-lg overflow-hidden cursor-pointer transition-all border-2 ${state.quickSharePanels.includes(i) ? 'border-accent-purple shadow-lg shadow-purple-500/20' : 'border-transparent opacity-50'}" 
+                  onclick="toggleQuickSharePanel(${i})">
+                  <img src="${p.image}" class="w-full h-full object-cover" alt="Panel ${i + 1}">
+                  ${state.quickSharePanels.includes(i) ? `<div class="absolute inset-0 flex items-center justify-center" style="position:relative;margin-top:-72px;height:72px;background:rgba(139,92,246,0.15)"><span class="text-[10px] font-bold text-white">${state.quickSharePanels.indexOf(i) + 1}</span></div>` : ''}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          
+          <!-- Preview -->
+          <div class="mb-4">
+            <p class="text-[10px] text-txt-tertiary font-semibold uppercase tracking-wider mb-2">Preview <span class="text-accent-cyan">${currentPlatform.ratio}</span></p>
+            <div class="flex justify-center">
+              <div style="width:${currentPlatform.w}px;height:${currentPlatform.h}px;border-radius:12px;overflow:hidden;border:2px solid var(--border-subtle);position:relative;background:#000;display:flex;flex-direction:${isVertical ? 'column' : 'row'}">
+                <!-- Panels -->
+                ${previewPanels}
+                <!-- Overlay: Branding -->
+                <div style="position:absolute;top:8px;left:8px;z-index:2">
+                  <div style="display:flex;align-items:center;gap:4px;background:rgba(0,0,0,0.6);padding:3px 8px;border-radius:8px">
+                    <span style="font-size:8px;font-weight:800;background:linear-gradient(135deg,#8B5CF6,#06B6D4);-webkit-background-clip:text;-webkit-text-fill-color:transparent">T-Toons</span>
+                  </div>
+                </div>
+                <!-- Overlay: Title -->
+                <div style="position:absolute;bottom:0;left:0;right:0;padding:${isVertical ? '20px 12px 12px' : '12px 8px 8px'};background:linear-gradient(to top,rgba(0,0,0,0.85) 20%,transparent);z-index:2">
+                  <p style="font-size:${isVertical ? '11px' : '9px'};font-weight:700;color:white;margin-bottom:2px">${series.title}</p>
+                  <p style="font-size:${isVertical ? '9px' : '7px'};color:rgba(255,255,255,0.7)">New episode out now \u2192 Read more</p>
+                </div>
+                <!-- Watermark -->
+                <div style="position:absolute;bottom:${isVertical ? '50px' : '35px'};right:8px;z-index:2;opacity:0.3">
+                  <span style="font-size:7px;color:white;font-weight:600">Made with T-Toons</span>
+                </div>
+                ${state.quickShareGenerating ? `
+                  <div style="position:absolute;inset:0;background:rgba(11,11,13,0.8);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:5">
+                    <div class="generating" style="width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:rgba(139,92,246,0.2);margin-bottom:8px">
+                      <i class="fas fa-spinner fa-spin text-accent-purple"></i>
+                    </div>
+                    <p style="font-size:10px;color:var(--text-secondary)">Composing teaser...</p>
+                  </div>
+                ` : ''}
+                ${state.quickShareReady ? `
+                  <div style="position:absolute;top:8px;right:8px;z-index:3">
+                    <div style="background:rgba(34,197,94,0.9);padding:3px 8px;border-radius:6px;display:flex;align-items:center;gap:4px">
+                      <i class="fas fa-check" style="font-size:8px;color:white"></i>
+                      <span style="font-size:8px;color:white;font-weight:600">Ready</span>
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+          </div>
+          
+          <!-- Options -->
+          ${state.quickShareReady ? `
+            <div class="space-y-2 mb-4">
+              <p class="text-[10px] text-txt-tertiary font-semibold uppercase tracking-wider mb-2">Download & Share</p>
+              <button onclick="showToast('Image saved to device!'); closeQuickShare()" class="w-full p-3 rounded-xl bg-bg-secondary border border-white/5 flex items-center gap-3 hover:bg-white/5 transition text-left">
+                <div class="w-9 h-9 rounded-lg bg-green-500/10 flex items-center justify-center"><i class="fas fa-download text-green-400 text-sm"></i></div>
+                <div>
+                  <p class="text-sm font-medium">Download Image</p>
+                  <p class="text-[10px] text-txt-tertiary">${currentPlatform.label} optimized (${currentPlatform.ratio})</p>
+                </div>
+              </button>
+              <button onclick="navigator.clipboard?.writeText(window.location.origin+'/share/xK9mP2q'); showToast('Link copied!'); closeQuickShare()" class="w-full p-3 rounded-xl bg-bg-secondary border border-white/5 flex items-center gap-3 hover:bg-white/5 transition text-left">
+                <div class="w-9 h-9 rounded-lg bg-blue-500/10 flex items-center justify-center"><i class="fas fa-link text-blue-400 text-sm"></i></div>
+                <div>
+                  <p class="text-sm font-medium">Copy Share Link</p>
+                  <p class="text-[10px] text-txt-tertiary">Link to full reader view</p>
+                </div>
+              </button>
+              <button onclick="showToast('Opening share sheet...'); closeQuickShare()" class="w-full p-3 rounded-xl bg-bg-secondary border border-white/5 flex items-center gap-3 hover:bg-white/5 transition text-left">
+                <div class="w-9 h-9 rounded-lg bg-purple-500/10 flex items-center justify-center"><i class="fas fa-share-nodes text-purple-400 text-sm"></i></div>
+                <div>
+                  <p class="text-sm font-medium">Share Directly</p>
+                  <p class="text-[10px] text-txt-tertiary">Open system share sheet</p>
+                </div>
+              </button>
+            </div>
+          ` : ''}
+        </div>
+        
+        <!-- Bottom Action -->
+        ${!state.quickShareReady ? `
+          <div class="px-5 pb-8 pt-3" style="border-top:1px solid var(--glass-border)">
+            <button onclick="generateQuickShare()" 
+              class="gradient-btn w-full py-3.5 rounded-xl text-white font-semibold text-[15px] relative z-10 ${state.quickShareGenerating ? 'opacity-50' : ''}">
+              ${state.quickShareGenerating ? '<i class="fas fa-spinner fa-spin mr-2"></i>Generating...' : '<i class="fas fa-bolt mr-2"></i>Generate Teaser'}
+            </button>
+            <p class="text-[10px] text-txt-tertiary text-center mt-2">Optimized for ${currentPlatform.label} (${currentPlatform.ratio})</p>
+          </div>
+        ` : ''}
+      </div>
+    </div>
+  `;
+}
+
 
 // ===== MAIN RENDER =====
 function renderApp() {
