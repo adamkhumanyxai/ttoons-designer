@@ -1856,6 +1856,8 @@ function goCreateStep(step) {
     if (!state.newToon.genre) { showToast('Pick a genre!', 'fa-exclamation-triangle'); return; }
   }
   state.createStep = step;
+
+  // Update step content
   const content = document.getElementById('createStepContent');
   if (content) {
     content.style.opacity = '0';
@@ -1867,6 +1869,43 @@ function goCreateStep(step) {
         content.style.transform = 'translateX(0)';
       });
     }, 200);
+  }
+
+  // Update step indicator dots
+  const stepLabels = ['Details', 'Cover Art', 'Ready!'];
+  const indicator = document.getElementById('createStepIndicator');
+  if (indicator) {
+    indicator.innerHTML = [1,2,3].map(s => `
+      <div class="flex items-center gap-2 ${s <= step ? '' : 'opacity-40'}">
+        <div class="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold
+          ${s < step ? 'bg-green-500/20 text-green-400' : s === step ? 'bg-accent-purple/20 text-accent-purple' : 'bg-white/5 text-txt-tertiary'}">
+          ${s < step ? '<i class="fas fa-check text-[8px]"></i>' : s}
+        </div>
+        <span class="text-[11px] font-medium ${s === step ? 'text-txt-primary' : 'text-txt-tertiary'}">${stepLabels[s-1]}</span>
+      </div>
+      ${s < 3 ? '<div class="flex-1 h-px" style="background:var(--glass-border)"></div>' : ''}
+    `).join('');
+  }
+
+  // Update nav buttons
+  const nav = document.getElementById('createNavButtons');
+  if (nav) {
+    nav.innerHTML = `
+      ${step > 1 ? `
+        <button onclick="goCreateStep(${step - 1})" class="flex-1 py-3 rounded-xl bg-bg-primary border border-white/5 text-txt-secondary font-medium text-sm hover:bg-white/5 transition">
+          <i class="fas fa-arrow-left mr-2"></i>Back
+        </button>` : ''}
+      ${step === 1 ? `
+        <button onclick="goCreateStep(2)" class="flex-1 gradient-btn py-3 rounded-xl text-white font-semibold text-sm relative z-10">
+          Next: Cover Art<i class="fas fa-arrow-right ml-2"></i>
+        </button>` : step === 2 ? `
+        <button onclick="goCreateStep(3)" class="flex-1 gradient-btn py-3 rounded-xl text-white font-semibold text-sm relative z-10">
+          ${state.newToon.coverReady ? 'Next: Finish →' : 'Skip Cover →'}
+        </button>` : `
+        <button onclick="finishCreateToon()" class="flex-1 gradient-btn py-3 rounded-xl text-white font-semibold text-sm relative z-10">
+          <i class="fas fa-rocket mr-2"></i>Start Creating!
+        </button>`}
+    `;
   }
 }
 
@@ -1927,6 +1966,17 @@ function generateCover() {
           </div>
         </div>`;
       if (genBtn) { genBtn.disabled = false; genBtn.innerHTML = '<i class="fas fa-refresh mr-2"></i>Regenerate'; }
+      // Flip nav button to "Next: Finish →" now that cover is ready
+      const nav = document.getElementById('createNavButtons');
+      if (nav) {
+        nav.innerHTML = `
+          <button onclick="goCreateStep(2)" class="flex-1 py-3 rounded-xl bg-bg-primary border border-white/5 text-txt-secondary font-medium text-sm hover:bg-white/5 transition">
+            <i class="fas fa-arrow-left mr-2"></i>Back
+          </button>
+          <button onclick="goCreateStep(3)" class="flex-1 gradient-btn py-3 rounded-xl text-white font-semibold text-sm relative z-10">
+            Next: Finish →
+          </button>`;
+      }
       if (!res.ok && data.error) {
         showToast(res.status === 401 ? 'Using placeholder — add API key to enable AI covers' : (data.error || 'Using placeholder cover'), 'fa-key');
       } else {
@@ -1946,12 +1996,22 @@ function generateCover() {
           </div>
         </div>`;
       if (genBtn) { genBtn.disabled = false; genBtn.innerHTML = '<i class="fas fa-refresh mr-2"></i>Retry'; }
+      // Still flip nav to "Next: Finish" — placeholder is good enough to proceed
+      const nav2 = document.getElementById('createNavButtons');
+      if (nav2) {
+        nav2.innerHTML = `
+          <button onclick="goCreateStep(2)" class="flex-1 py-3 rounded-xl bg-bg-primary border border-white/5 text-txt-secondary font-medium text-sm hover:bg-white/5 transition">
+            <i class="fas fa-arrow-left mr-2"></i>Back
+          </button>
+          <button onclick="goCreateStep(3)" class="flex-1 gradient-btn py-3 rounded-xl text-white font-semibold text-sm relative z-10">
+            Next: Finish →
+          </button>`;
+      }
     }
   })();
 }
 
 function skipCoverAndFinish() {
-  // Assign a random placeholder cover and jump straight to step 3
   if (!state.newToon.coverUrl) {
     state.newToon.coverUrl = `/static/img/covers/${Math.floor(Math.random() * 7) + 1}.jpg`;
     state.newToon.coverReady = true;
@@ -2074,7 +2134,7 @@ function renderCreateModal() {
         </div>
         
         <!-- Step Indicator -->
-        <div class="flex items-center gap-2 mb-6">
+        <div id="createStepIndicator" class="flex items-center gap-2 mb-6">
           ${[1,2,3].map(s => `
             <div class="flex items-center gap-2 ${s <= state.createStep ? '' : 'opacity-40'}">
               <div class="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold
@@ -2093,7 +2153,7 @@ function renderCreateModal() {
         </div>
         
         <!-- Navigation -->
-        <div class="flex gap-3 mt-6">
+        <div id="createNavButtons" class="flex gap-3 mt-6">
           ${state.createStep > 1 ? `
             <button onclick="goCreateStep(${state.createStep - 1})" class="flex-1 py-3 rounded-xl bg-bg-primary border border-white/5 text-txt-secondary font-medium text-sm hover:bg-white/5 transition">
               <i class="fas fa-arrow-left mr-2"></i>Back
@@ -2103,7 +2163,7 @@ function renderCreateModal() {
               Next: Cover Art<i class="fas fa-arrow-right ml-2"></i>
             </button>` : state.createStep === 2 ? `
             <button onclick="goCreateStep(3)" class="flex-1 gradient-btn py-3 rounded-xl text-white font-semibold text-sm relative z-10">
-              ${state.newToon.coverReady ? 'Next: Finish' : 'Skip Cover'}<i class="fas fa-arrow-right ml-2"></i>
+              ${state.newToon.coverReady ? 'Next: Finish →' : 'Skip Cover →'}
             </button>` : `
             <button onclick="finishCreateToon()" class="flex-1 gradient-btn py-3 rounded-xl text-white font-semibold text-sm relative z-10">
               <i class="fas fa-rocket mr-2"></i>Start Creating!
