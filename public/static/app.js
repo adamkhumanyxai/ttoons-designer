@@ -230,6 +230,8 @@ function goBack() {
   else if (state.currentScreen === 'series-detail') navigate('dashboard');
   else if (state.currentScreen === 'characters') navigate('dashboard');
   else if (state.currentScreen === 'settings') navigate('dashboard');
+  else if (state.currentScreen === 'templates') navigate('dashboard');
+  else if (state.currentScreen === 'shared') navigate('dashboard');
   else navigate('dashboard');
 }
 
@@ -266,11 +268,11 @@ function renderLogin() {
         <div class="w-full mt-10 space-y-4">
           <div>
             <label class="text-xs text-txt-secondary mb-1.5 block font-medium">Email</label>
-            <input type="email" class="input-field" placeholder="your@email.com" value="adam@ttoons.io">
+            <input type="email" id="loginEmail" class="input-field" placeholder="your@email.com" value="adam@ttoons.io">
           </div>
           <div>
             <label class="text-xs text-txt-secondary mb-1.5 block font-medium">Password</label>
-            <input type="password" class="input-field" placeholder="Enter password" value="••••••••">
+            <input type="password" id="loginPassword" class="input-field" placeholder="Enter password" value="password">
           </div>
           <div class="flex items-center justify-between pt-1">
             <label class="flex items-center gap-2 cursor-pointer">
@@ -281,7 +283,7 @@ function renderLogin() {
             </label>
             <button class="text-xs text-accent-purple font-medium">Forgot password?</button>
           </div>
-          <button onclick="navigate('dashboard')" class="gradient-btn w-full py-3.5 rounded-xl text-white font-semibold text-[15px] mt-2 relative z-10">
+          <button onclick="handleLogin()" class="gradient-btn w-full py-3.5 rounded-xl text-white font-semibold text-[15px] mt-2 relative z-10">
             Sign In
           </button>
           <div class="text-center pt-2">
@@ -294,21 +296,21 @@ function renderLogin() {
         <div class="w-full mt-8 space-y-4">
           <div>
             <label class="text-xs text-txt-secondary mb-1.5 block font-medium">Your Name</label>
-            <input type="text" class="input-field" placeholder="Creator name">
+            <input type="text" id="regName" class="input-field" placeholder="Creator name">
           </div>
           <div>
             <label class="text-xs text-txt-secondary mb-1.5 block font-medium">Email</label>
-            <input type="email" class="input-field" placeholder="your@email.com">
+            <input type="email" id="regEmail" class="input-field" placeholder="your@email.com">
           </div>
           <div>
             <label class="text-xs text-txt-secondary mb-1.5 block font-medium">Password</label>
-            <input type="password" class="input-field" placeholder="Create a password">
+            <input type="password" id="regPassword" class="input-field" placeholder="Create a password">
           </div>
           <div>
             <label class="text-xs text-txt-secondary mb-1.5 block font-medium">Confirm Password</label>
-            <input type="password" class="input-field" placeholder="Confirm your password">
+            <input type="password" id="regConfirm" class="input-field" placeholder="Confirm your password">
           </div>
-          <button onclick="navigate('dashboard')" class="gradient-btn w-full py-3.5 rounded-xl text-white font-semibold text-[15px] mt-2 relative z-10">
+          <button onclick="handleRegister()" class="gradient-btn w-full py-3.5 rounded-xl text-white font-semibold text-[15px] mt-2 relative z-10">
             Create Account
           </button>
           <div class="text-center pt-2">
@@ -400,7 +402,7 @@ function renderDashboard() {
             class="gradient-btn w-full py-4 rounded-2xl text-white font-semibold text-[15px] relative z-10">
             <i class="fas fa-plus mr-2"></i>New Toon
           </button>
-          <button onclick="showToast('Import feature coming soon!', 'fa-info-circle')" 
+          <button onclick="toggleBottomSheet(); openImportPanel()" 
             class="gradient-btn-alt w-full py-4 rounded-2xl font-semibold text-[15px]" style="color: var(--accent-purple)">
             <i class="fas fa-file-import mr-2"></i>Import Toon
           </button>
@@ -443,10 +445,10 @@ function renderMenu() {
         <div class="menu-item" onclick="toggleMenu(); openSceneManager()">
           <i class="fas fa-mountain-sun"></i> Scene Manager
         </div>
-        <div class="menu-item" onclick="toggleMenu(); showToast('Story templates coming soon!')">
+        <div class="menu-item" onclick="toggleMenu(); navigate('templates')">
           <i class="fas fa-file-alt"></i> Templates
         </div>
-        <div class="menu-item" onclick="toggleMenu(); showToast('Shared links view coming soon!')">
+        <div class="menu-item" onclick="toggleMenu(); navigate('shared')">
           <i class="fas fa-share-alt"></i> Shared
         </div>
         <div class="menu-item" onclick="toggleMenu(); navigate('settings')">
@@ -498,7 +500,7 @@ function renderSeriesDetail() {
           <i class="fas fa-arrow-left"></i>
         </button>
         <h1 class="text-lg font-bold truncate px-3">${series.title}</h1>
-        <button class="header-btn" onclick="showToast('Series settings coming soon!')">
+        <button class="header-btn" onclick="openSeriesSettings()">
           <i class="fas fa-ellipsis-v"></i>
         </button>
       </div>
@@ -516,7 +518,7 @@ function renderSeriesDetail() {
               <button onclick="showShareModal()" class="text-xs px-3 py-1.5 rounded-lg bg-accent-purple/20 text-accent-purple font-medium hover:bg-accent-purple/30 transition">
                 <i class="fas fa-share-alt mr-1"></i>Share
               </button>
-              <button onclick="showToast('Export coming soon!')" class="text-xs px-3 py-1.5 rounded-lg bg-white/5 text-txt-secondary font-medium hover:bg-white/10 transition">
+              <button onclick="openExport()" class="text-xs px-3 py-1.5 rounded-lg bg-white/5 text-txt-secondary font-medium hover:bg-white/10 transition">
                 <i class="fas fa-download mr-1"></i>Export
               </button>
             </div>
@@ -533,9 +535,9 @@ function renderSeriesDetail() {
         </div>
       </div>
       
-      <!-- FAB -->
+      <!-- FAB: new episode -->
       <div class="absolute bottom-8 right-5 z-20">
-        <button class="fab" onclick="showToast('New episode created!'); navigate('editor', { episode: episodeData[0] })">
+        <button class="fab" onclick="addNewEpisode()">
           <i class="fas fa-plus"></i>
         </button>
       </div>
@@ -653,7 +655,7 @@ function renderEditor() {
                     <span class="w-2 h-2 rounded-full" style="background:${ch.color}"></span>${ch.name}
                   </div>
                 `).join('')}
-                <div class="chip" onclick="showToast('Character manager coming from menu')">
+                <div class="chip" onclick="toggleMenu(); navigate('characters')">
                   <i class="fas fa-plus text-[10px]"></i> Add
                 </div>
               </div>
@@ -836,14 +838,14 @@ function renderCharacters() {
                   <div class="flex items-center justify-between">
                     <h3 class="font-semibold text-[15px]">${ch.name}</h3>
                     <div class="flex gap-2">
-                      <button class="text-txt-tertiary hover:text-accent-cyan text-sm transition" onclick="showToast('Edit character coming soon!')"><i class="fas fa-pen-to-square"></i></button>
-                      <button class="text-txt-tertiary hover:text-red-400 text-sm transition" onclick="showToast('Character deleted', 'fa-trash')"><i class="fas fa-trash"></i></button>
+                      <button class="text-txt-tertiary hover:text-accent-cyan text-sm transition" onclick="openEditCharacterModal(${ch.id})"><i class="fas fa-pen-to-square"></i></button>
+                      <button class="text-txt-tertiary hover:text-red-400 text-sm transition" onclick="deleteCharacter(${ch.id})"><i class="fas fa-trash"></i></button>
                     </div>
                   </div>
                   <p class="text-sm text-txt-secondary mt-1 leading-relaxed">${ch.desc}</p>
                   <div class="flex gap-1.5 mt-2 flex-wrap">
                     <span class="text-[10px] px-2 py-0.5 rounded-full" style="background:${ch.color}15;color:${ch.color}">Used in ${ch.usedIn || 12} panels</span>
-                    <button onclick="showToast('Character injected into next prompt!', 'fa-user')" class="text-[10px] px-2 py-0.5 rounded-full cursor-pointer transition hover:opacity-80" style="background:rgba(255,255,255,0.05);color:var(--text-tertiary)">
+                    <button onclick="useCharacterInEditor(${ch.id})" class="text-[10px] px-2 py-0.5 rounded-full cursor-pointer transition hover:opacity-80" style="background:rgba(255,255,255,0.05);color:var(--text-tertiary)">
                       <i class="fas fa-plus text-[8px] mr-0.5"></i>Use in editor
                     </button>
                   </div>
@@ -903,9 +905,16 @@ function saveCharacter() {
   const desc = descEl?.value?.trim() || '';
   if (!name) { showToast('Character needs a name!', 'fa-exclamation-triangle'); return; }
   if (!desc) { showToast('Add a description for your character!', 'fa-exclamation-triangle'); return; }
-  characters.push({ id: Date.now(), name, desc, color: state.characterForm.color, refs: state.characterForm.uploadsCount, usedIn: 0 });
+  if (state.editingCharId) {
+    const ch = characters.find(c => c.id === state.editingCharId);
+    if (ch) { ch.name = name; ch.desc = desc; ch.color = state.characterForm.color; }
+    showToast(`${name} updated!`, 'fa-check-circle');
+    state.editingCharId = null;
+  } else {
+    characters.push({ id: Date.now(), name, desc, color: state.characterForm.color, refs: state.characterForm.uploadsCount, usedIn: 0 });
+    showToast(`${name} added to your cast!`, 'fa-user-plus');
+  }
   closeCharacterModal();
-  showToast(`${name} added to your cast!`, 'fa-user-plus');
 }
 
 function renderCharacterModal() {
@@ -1013,7 +1022,7 @@ function renderSettings() {
                 <p class="text-sm text-txt-secondary">adam@ttoons.io</p>
               </div>
             </div>
-            <button class="text-xs text-accent-purple font-medium hover:underline">Edit Profile</button>
+            <button onclick="openEditProfile()" class="text-xs text-accent-purple font-medium hover:underline">Edit Profile</button>
           </div>
         </div>
 
@@ -1033,8 +1042,8 @@ function renderSettings() {
             <div class="h-2 rounded-full overflow-hidden" style="background:rgba(255,255,255,0.06)">
               <div class="h-full rounded-full" style="width:${Math.round(state.creditsUsed/state.creditsTotal*100)}%;background:linear-gradient(90deg,#7C3AED,#4F46E5)"></div>
             </div>
-            <button onclick="showToast('Upgrade plan coming soon!', 'fa-star')" class="gradient-btn w-full py-2.5 rounded-xl text-white font-medium text-sm relative z-10 mt-3">
-              <i class="fas fa-arrow-up mr-1"></i> Get More Credits
+            <button onclick="showToast('Credits refill on the 1st of each month ⚡', 'fa-star')" class="gradient-btn w-full py-2.5 rounded-xl text-white font-medium text-sm relative z-10 mt-3">
+              <i class="fas fa-bolt mr-1"></i> View Credit Usage
             </button>
           </div>
         </div>
@@ -1120,7 +1129,7 @@ function renderSettings() {
                 <p class="text-sm font-medium">Default Editor Mode</p>
                 <p class="text-xs text-txt-tertiary mt-0.5">Canvas or Flow mode on open</p>
               </div>
-              <span class="text-xs text-accent-purple font-medium cursor-pointer" onclick="showToast('Toggle coming soon!')">Canvas</span>
+              <span class="text-xs text-accent-purple font-medium cursor-pointer" onclick="toggleDefaultEditorMode()">${state.defaultEditorMode||'Canvas'}</span>
             </div>
             <div class="p-4 flex items-center justify-between">
               <div>
@@ -2912,6 +2921,78 @@ function generateQuickShare() {
   }, 2500);
 }
 
+async function downloadQuickShareImage() {
+  const platformConfig = {
+    instagram: { w: 1080, h: 1920 },
+    tiktok: { w: 1080, h: 1920 },
+    twitter: { w: 1280, h: 720 },
+    square: { w: 1080, h: 1080 },
+  };
+  const cfg = platformConfig[state.quickSharePlatform] || { w: 1080, h: 1920 };
+  const selectedPanelImages = state.quickSharePanels.sort((a, b) => a - b).map(idx => panelData[idx]).filter(Boolean);
+  if (selectedPanelImages.length === 0) { showToast('No panels selected', 'fa-exclamation-triangle'); return; }
+
+  showToast('Preparing download…', 'fa-spinner');
+
+  // Load images
+  const images = await Promise.all(selectedPanelImages.map(p => new Promise(resolve => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = p.image;
+  })));
+  const valid = images.filter(Boolean);
+  if (!valid.length) { showToast('Could not load images', 'fa-exclamation-triangle'); return; }
+
+  const canvas = document.createElement('canvas');
+  canvas.width = cfg.w;
+  canvas.height = cfg.h;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#0B0B0D';
+  ctx.fillRect(0, 0, cfg.w, cfg.h);
+
+  // Layout: stack images vertically filling the canvas
+  const panelH = Math.floor(cfg.h / valid.length);
+  valid.forEach((img, i) => {
+    const sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
+    ctx.drawImage(img, sx, sy, sw, sh, 0, i * panelH, cfg.w, panelH);
+  });
+
+  // Branding overlay
+  const series = state.currentSeries || seriesData[0];
+  ctx.fillStyle = 'rgba(0,0,0,0.5)';
+  ctx.fillRect(0, cfg.h - 80, cfg.w, 80);
+  ctx.fillStyle = 'white';
+  ctx.font = `bold 28px Inter, sans-serif`;
+  ctx.fillText(series.title || 'T-Toons', 24, cfg.h - 44);
+  ctx.font = '18px Inter, sans-serif';
+  ctx.fillStyle = 'rgba(255,255,255,0.7)';
+  ctx.fillText('Read on T-Toons', 24, cfg.h - 18);
+
+  const a = document.createElement('a');
+  const seriesTitle = (series.title || 'episode').replace(/\s+/g, '-').toLowerCase();
+  a.download = `${seriesTitle}-teaser-${state.quickSharePlatform}.png`;
+  a.href = canvas.toDataURL('image/png');
+  a.click();
+  showToast('Teaser downloaded!', 'fa-download');
+}
+
+async function shareDirectly() {
+  const series = state.currentSeries || seriesData[0];
+  const shareUrl = `${window.location.origin}/share/xK9mP2q`;
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: series.title, text: `Check out "${series.title}" on T-Toons!`, url: shareUrl });
+    } catch (e) {
+      if (e.name !== 'AbortError') showToast('Share failed', 'fa-exclamation-triangle');
+    }
+  } else {
+    navigator.clipboard?.writeText(shareUrl);
+    showToast('Share link copied to clipboard!', 'fa-copy');
+  }
+}
+
 function renderQuickShare() {
   if (!state.quickShareOpen) return '';
   
@@ -3023,7 +3104,7 @@ function renderQuickShare() {
           ${state.quickShareReady ? `
             <div class="space-y-2 mb-4">
               <p class="text-[10px] text-txt-tertiary font-semibold uppercase tracking-wider mb-2">Download & Share</p>
-              <button onclick="showToast('Image saved to device!'); closeQuickShare()" class="w-full p-3 rounded-xl bg-bg-secondary border border-white/5 flex items-center gap-3 hover:bg-white/5 transition text-left">
+              <button onclick="downloadQuickShareImage()" class="w-full p-3 rounded-xl bg-bg-secondary border border-white/5 flex items-center gap-3 hover:bg-white/5 transition text-left">
                 <div class="w-9 h-9 rounded-lg bg-green-500/10 flex items-center justify-center"><i class="fas fa-download text-green-400 text-sm"></i></div>
                 <div>
                   <p class="text-sm font-medium">Download Image</p>
@@ -3037,7 +3118,7 @@ function renderQuickShare() {
                   <p class="text-[10px] text-txt-tertiary">Link to full reader view</p>
                 </div>
               </button>
-              <button onclick="showToast('Opening share sheet...'); closeQuickShare()" class="w-full p-3 rounded-xl bg-bg-secondary border border-white/5 flex items-center gap-3 hover:bg-white/5 transition text-left">
+              <button onclick="shareDirectly()" class="w-full p-3 rounded-xl bg-bg-secondary border border-white/5 flex items-center gap-3 hover:bg-white/5 transition text-left">
                 <div class="w-9 h-9 rounded-lg bg-purple-500/10 flex items-center justify-center"><i class="fas fa-share-nodes text-purple-400 text-sm"></i></div>
                 <div>
                   <p class="text-sm font-medium">Share Directly</p>
@@ -4315,7 +4396,7 @@ function renderGridView() {
         <div class="page-header" style="padding:12px 16px;flex-shrink:0">
           <button onclick="closeGridView()" class="header-btn" style="width:36px;height:36px"><i class="fas fa-times text-sm"></i></button>
           <h3 class="text-base font-bold"><i class="fas fa-th mr-2 text-accent-purple"></i>All Panels</h3>
-          <button onclick="showToast('Reorder by drag coming soon!')" class="text-xs text-accent-purple font-medium">Reorder</button>
+          <button onclick="toggleReorderMode()" class="text-xs text-accent-purple font-medium" id="reorderBtn">${state.reorderMode ? 'Done' : 'Reorder'}</button>
         </div>
 
         <div class="flex-1 overflow-y-auto px-3 pb-4">
@@ -4598,14 +4679,104 @@ function renderExport() {
 }
 
 function runExport() {
+  if (state.exportGenerating) return;
   state.exportGenerating = true;
   renderApp();
   requestAnimationFrame(() => { const el = document.getElementById('exportOverlay'); if (el) el.classList.add('open'); });
-  setTimeout(() => {
-    state.exportGenerating = false;
-    closeExport();
-    showToast(`Export ready! ${panelData.length} panels exported.`, 'fa-download');
-  }, 2000);
+
+  const doExport = async () => {
+    try {
+      const panels = panelData;
+      if (panels.length === 0) { showToast('No panels to export!', 'fa-exclamation-triangle'); return; }
+
+      if (state.exportFormat === 'png') {
+        // Export each panel individually as a PNG download
+        for (let i = 0; i < panels.length; i++) {
+          await downloadPanelAsImage(panels[i], i + 1);
+          await new Promise(r => setTimeout(r, 200));
+        }
+        showToast(`${panels.length} panel${panels.length > 1 ? 's' : ''} downloaded!`, 'fa-download');
+      } else if (state.exportFormat === 'strip') {
+        // Export as a single vertical strip
+        await exportAsStrip(panels);
+        showToast('Webtoon strip downloaded!', 'fa-arrows-alt-v');
+      } else {
+        // PDF: just notify — canvas-to-PDF requires jsPDF which isn't loaded
+        showToast('PDF export: save the webtoon strip and print to PDF', 'fa-file-pdf');
+      }
+    } catch (err) {
+      console.error('Export error:', err);
+      showToast('Export error — try PNG format', 'fa-exclamation-triangle');
+    } finally {
+      state.exportGenerating = false;
+      closeExport();
+    }
+  };
+  setTimeout(doExport, 300);
+}
+
+async function downloadPanelAsImage(panel, index) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const scale = state.exportQuality === '4k' ? 4 : state.exportQuality === '2k' ? 2 : 1;
+      canvas.width = img.naturalWidth * scale;
+      canvas.height = img.naturalHeight * scale;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      if (state.exportWatermark) {
+        ctx.fillStyle = 'rgba(255,255,255,0.6)';
+        ctx.font = `bold ${18 * scale}px Inter, sans-serif`;
+        ctx.fillText('T-Toons', 12 * scale, canvas.height - 12 * scale);
+      }
+      const a = document.createElement('a');
+      const seriesTitle = (state.currentSeries?.title || 'episode').replace(/\s+/g, '-').toLowerCase();
+      a.download = `${seriesTitle}-panel-${String(index).padStart(2, '0')}.png`;
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+      resolve();
+    };
+    img.onerror = () => resolve(); // skip on error
+    img.src = panel.image;
+  });
+}
+
+async function exportAsStrip(panels) {
+  // Load all images first
+  const images = await Promise.all(panels.map(p => new Promise(resolve => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = p.image;
+  })));
+  const valid = images.filter(Boolean);
+  if (valid.length === 0) { showToast('Could not load panel images', 'fa-exclamation-triangle'); return; }
+  const scale = state.exportQuality === '4k' ? 4 : state.exportQuality === '2k' ? 2 : 1;
+  const W = valid[0].naturalWidth * scale;
+  const totalH = valid.reduce((acc, img) => acc + img.naturalHeight * scale, 0);
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = totalH;
+  const ctx = canvas.getContext('2d');
+  let y = 0;
+  for (const img of valid) {
+    const h = img.naturalHeight * scale;
+    ctx.drawImage(img, 0, y, W, h);
+    y += h;
+  }
+  if (state.exportWatermark) {
+    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+    ctx.font = `bold ${20 * scale}px Inter, sans-serif`;
+    ctx.fillText('T-Toons', 12 * scale, totalH - 12 * scale);
+  }
+  const a = document.createElement('a');
+  const seriesTitle = (state.currentSeries?.title || 'episode').replace(/\s+/g, '-').toLowerCase();
+  a.download = `${seriesTitle}-webtoon-strip.png`;
+  a.href = canvas.toDataURL('image/png');
+  a.click();
 }
 
 // =====================================================
@@ -4751,7 +4922,394 @@ function removeEditorMoreSheet() {
 // WIRE: UPDATE RENDER FUNCTIONS
 // =====================================================
 
-// ===== MAIN RENDER =====
+// ===== LOGIN HANDLERS =====
+function handleLogin() {
+  const email = document.getElementById('loginEmail')?.value?.trim();
+  const pass = document.getElementById('loginPassword')?.value?.trim();
+  if (!email) { showToast('Enter your email!', 'fa-exclamation-triangle'); return; }
+  if (!pass) { showToast('Enter your password!', 'fa-exclamation-triangle'); return; }
+  showToast('Welcome back! 👋', 'fa-check-circle');
+  setTimeout(() => navigate('dashboard'), 400);
+}
+
+function handleRegister() {
+  const name = document.getElementById('regName')?.value?.trim();
+  const email = document.getElementById('regEmail')?.value?.trim();
+  const pass = document.getElementById('regPassword')?.value?.trim();
+  const confirm = document.getElementById('regConfirm')?.value?.trim();
+  if (!name) { showToast('Enter your name!', 'fa-exclamation-triangle'); return; }
+  if (!email || !email.includes('@')) { showToast('Enter a valid email!', 'fa-exclamation-triangle'); return; }
+  if (!pass || pass.length < 6) { showToast('Password must be 6+ characters', 'fa-exclamation-triangle'); return; }
+  if (pass !== confirm) { showToast('Passwords don\'t match!', 'fa-exclamation-triangle'); return; }
+  showToast('Account created! Welcome to T-Toons 🎨', 'fa-check-circle');
+  setTimeout(() => navigate('dashboard'), 400);
+}
+
+// ===== CHARACTER EDIT & DELETE =====
+function openEditCharacterModal(charId) {
+  const ch = characters.find(c => c.id === charId);
+  if (!ch) return;
+  state.editingCharId = charId;
+  state.characterModalOpen = true;
+  state.characterForm = { name: ch.name, description: ch.desc, color: ch.color, uploadsCount: ch.refs || 1 };
+  renderApp();
+  requestAnimationFrame(() => {
+    const overlay = document.getElementById('characterModal');
+    if (overlay) overlay.classList.add('open');
+    const nameEl = document.getElementById('charName');
+    const descEl = document.getElementById('charDesc');
+    if (nameEl) nameEl.value = ch.name;
+    if (descEl) descEl.value = ch.desc;
+    // Update modal title for edit mode
+    const titleEl = overlay?.querySelector('h3');
+    if (titleEl) titleEl.innerHTML = '<i class="fas fa-pen-to-square mr-2 text-accent-cyan"></i>Edit Character';
+    const btnEl = overlay?.querySelector('button[onclick="saveCharacter()"]');
+    if (btnEl) btnEl.innerHTML = '<i class="fas fa-save mr-2"></i>Save Changes';
+  });
+}
+
+
+function deleteCharacter(charId) {
+  const ch = characters.find(c => c.id === charId);
+  if (!ch) return;
+  // Simple confirm via a toast with undo — remove immediately
+  const idx = characters.indexOf(ch);
+  characters.splice(idx, 1);
+  // Also remove from selectedCharacters
+  const selIdx = state.selectedCharacters.indexOf(charId);
+  if (selIdx > -1) state.selectedCharacters.splice(selIdx, 1);
+  showToast(`${ch.name} deleted`, 'fa-trash');
+  renderApp();
+}
+
+function useCharacterInEditor(charId) {
+  const ch = characters.find(c => c.id === charId);
+  if (!ch) return;
+  if (!state.selectedCharacters.includes(charId)) {
+    state.selectedCharacters.push(charId);
+    showToast(`${ch.name} added to next generation!`, 'fa-user');
+  } else {
+    showToast(`${ch.name} already active in editor`, 'fa-info-circle');
+  }
+  // Navigate to editor if not already there
+  if (state.currentScreen !== 'editor') {
+    showToast(`Open a series to use ${ch.name} in a panel`, 'fa-arrow-right');
+  }
+}
+
+// ===== SERIES SETTINGS SHEET =====
+function openSeriesSettings() {
+  const series = state.currentSeries || seriesData[0];
+  // Build a quick bottom sheet in the DOM
+  const existing = document.getElementById('seriesSettingsSheet');
+  if (existing) existing.remove();
+  const sheet = document.createElement('div');
+  sheet.id = 'seriesSettingsSheet';
+  sheet.style.cssText = 'position:fixed;inset:0;z-index:80;background:rgba(0,0,0,0.6);display:flex;align-items:flex-end';
+  sheet.innerHTML = `
+    <div style="width:100%;max-width:430px;margin:0 auto;background:var(--bg-sheet);border-radius:24px 24px 0 0;padding:20px 20px 36px" onclick="event.stopPropagation()">
+      <div style="width:36px;height:4px;border-radius:2px;background:rgba(255,255,255,0.12);margin:0 auto 20px"></div>
+      <h3 style="font-size:16px;font-weight:700;margin-bottom:16px">${series.title}</h3>
+      <div style="display:flex;flex-direction:column;gap:2px">
+        <button onclick="document.getElementById('seriesSettingsSheet').remove(); openRenameSeriesModal()" 
+          style="padding:14px 16px;border-radius:12px;background:var(--bg-elevated);border:none;color:var(--text-primary);font-size:14px;text-align:left;cursor:pointer;display:flex;align-items:center;gap:12px">
+          <i class="fas fa-pen" style="color:var(--accent-purple);width:16px"></i> Rename Series
+        </button>
+        <button onclick="document.getElementById('seriesSettingsSheet').remove(); openExport()" 
+          style="padding:14px 16px;border-radius:12px;background:var(--bg-elevated);border:none;color:var(--text-primary);font-size:14px;text-align:left;cursor:pointer;display:flex;align-items:center;gap:12px">
+          <i class="fas fa-download" style="color:var(--accent-cyan);width:16px"></i> Export Series
+        </button>
+        <button onclick="document.getElementById('seriesSettingsSheet').remove(); showShareModal()" 
+          style="padding:14px 16px;border-radius:12px;background:var(--bg-elevated);border:none;color:var(--text-primary);font-size:14px;text-align:left;cursor:pointer;display:flex;align-items:center;gap:12px">
+          <i class="fas fa-share-alt" style="color:#10B981;width:16px"></i> Share Series
+        </button>
+        <button onclick="document.getElementById('seriesSettingsSheet').remove(); confirmDeleteSeries()" 
+          style="padding:14px 16px;border-radius:12px;background:rgba(239,68,68,0.08);border:none;color:#EF4444;font-size:14px;text-align:left;cursor:pointer;display:flex;align-items:center;gap:12px;margin-top:8px">
+          <i class="fas fa-trash" style="width:16px"></i> Delete Series
+        </button>
+      </div>
+    </div>`;
+  sheet.onclick = () => sheet.remove();
+  document.body.appendChild(sheet);
+}
+
+function confirmDeleteSeries() {
+  const series = state.currentSeries || seriesData[0];
+  const idx = seriesData.findIndex(s => s.id === series.id);
+  if (idx > -1) seriesData.splice(idx, 1);
+  showToast(`"${series.title}" deleted`, 'fa-trash');
+  navigate('dashboard');
+}
+
+// ===== EDIT PROFILE =====
+function openEditProfile() {
+  const existing = document.getElementById('editProfileSheet');
+  if (existing) existing.remove();
+  const sheet = document.createElement('div');
+  sheet.id = 'editProfileSheet';
+  sheet.style.cssText = 'position:fixed;inset:0;z-index:90;background:rgba(0,0,0,0.7);display:flex;align-items:flex-end';
+  sheet.innerHTML = `
+    <div style="width:100%;max-width:430px;margin:0 auto;background:var(--bg-elevated);border-radius:24px 24px 0 0;padding:24px 20px 40px" onclick="event.stopPropagation()">
+      <div style="width:36px;height:4px;border-radius:2px;background:rgba(255,255,255,0.12);margin:0 auto 20px"></div>
+      <h3 style="font-size:16px;font-weight:700;margin-bottom:20px"><i class="fas fa-user-pen" style="color:var(--accent-purple);margin-right:8px"></i>Edit Profile</h3>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div>
+          <label style="font-size:11px;color:var(--text-secondary);font-weight:600;display:block;margin-bottom:6px">Display Name</label>
+          <input id="profileName" type="text" value="Adam K." class="input-field" style="font-size:14px;padding:12px 14px">
+        </div>
+        <div>
+          <label style="font-size:11px;color:var(--text-secondary);font-weight:600;display:block;margin-bottom:6px">Email</label>
+          <input id="profileEmail" type="email" value="adam@ttoons.io" class="input-field" style="font-size:14px;padding:12px 14px">
+        </div>
+        <button onclick="saveEditProfile()" style="background:linear-gradient(135deg,#7C3AED,#4F46E5);border:none;color:white;padding:14px;border-radius:14px;font-size:15px;font-weight:600;cursor:pointer;margin-top:4px">
+          <i class="fas fa-save" style="margin-right:8px"></i>Save Profile
+        </button>
+        <button onclick="document.getElementById('editProfileSheet').remove()" style="background:transparent;border:none;color:var(--text-secondary);font-size:14px;cursor:pointer;padding:6px">Cancel</button>
+      </div>
+    </div>`;
+  sheet.onclick = () => sheet.remove();
+  document.body.appendChild(sheet);
+}
+
+function saveEditProfile() {
+  const name = document.getElementById('profileName')?.value?.trim();
+  const email = document.getElementById('profileEmail')?.value?.trim();
+  if (!name) { showToast('Name can\'t be empty!', 'fa-exclamation-triangle'); return; }
+  if (!email || !email.includes('@')) { showToast('Enter a valid email', 'fa-exclamation-triangle'); return; }
+  document.getElementById('editProfileSheet')?.remove();
+  showToast('Profile updated!', 'fa-check-circle');
+}
+
+// ===== RENAME SERIES =====
+function openRenameSeriesModal() {
+  const series = state.currentSeries || seriesData[0];
+  const existing = document.getElementById('renameSeriesSheet');
+  if (existing) existing.remove();
+  const sheet = document.createElement('div');
+  sheet.id = 'renameSeriesSheet';
+  sheet.style.cssText = 'position:fixed;inset:0;z-index:90;background:rgba(0,0,0,0.7);display:flex;align-items:flex-end';
+  sheet.innerHTML = `
+    <div style="width:100%;max-width:430px;margin:0 auto;background:var(--bg-elevated);border-radius:24px 24px 0 0;padding:24px 20px 40px" onclick="event.stopPropagation()">
+      <div style="width:36px;height:4px;border-radius:2px;background:rgba(255,255,255,0.12);margin:0 auto 20px"></div>
+      <h3 style="font-size:16px;font-weight:700;margin-bottom:20px"><i class="fas fa-pen" style="color:var(--accent-purple);margin-right:8px"></i>Rename Series</h3>
+      <input id="renameSeriesInput" type="text" value="${series.title}" class="input-field" style="font-size:15px;padding:13px 14px;margin-bottom:16px">
+      <button onclick="confirmRenameSeries(${series.id})" style="background:linear-gradient(135deg,#7C3AED,#4F46E5);border:none;color:white;width:100%;padding:14px;border-radius:14px;font-size:15px;font-weight:600;cursor:pointer;margin-bottom:8px">
+        <i class="fas fa-check" style="margin-right:8px"></i>Rename
+      </button>
+      <button onclick="document.getElementById('renameSeriesSheet').remove()" style="background:transparent;border:none;color:var(--text-secondary);font-size:14px;cursor:pointer;width:100%;padding:6px">Cancel</button>
+    </div>`;
+  sheet.onclick = () => sheet.remove();
+  document.body.appendChild(sheet);
+  setTimeout(() => document.getElementById('renameSeriesInput')?.select(), 50);
+}
+
+function confirmRenameSeries(seriesId) {
+  const newTitle = document.getElementById('renameSeriesInput')?.value?.trim();
+  if (!newTitle) { showToast('Title can\'t be empty!', 'fa-exclamation-triangle'); return; }
+  const s = seriesData.find(s => s.id === seriesId);
+  if (s) {
+    s.title = newTitle;
+    if (state.currentSeries && state.currentSeries.id === seriesId) state.currentSeries.title = newTitle;
+  }
+  document.getElementById('renameSeriesSheet')?.remove();
+  showToast(`Renamed to "${newTitle}"`, 'fa-check-circle');
+  renderApp();
+}
+
+// ===== ADD NEW EPISODE =====
+function addNewEpisode() {
+  const series = state.currentSeries || seriesData[0];
+  const newEp = {
+    id: episodeData.length + 1,
+    number: episodeData.length + 1,
+    title: 'New Episode',
+    status: 'draft',
+    panels: 0,
+    lastEdited: 'Just now'
+  };
+  episodeData.push(newEp);
+  showToast(`Episode ${newEp.number} created!`, 'fa-plus');
+  navigate('editor', { episode: newEp });
+}
+
+// ===== SETTINGS HELPERS =====
+function toggleDefaultEditorMode() {
+  state.defaultEditorMode = (state.defaultEditorMode || 'Canvas') === 'Canvas' ? 'Flow' : 'Canvas';
+  state.editorMode = state.defaultEditorMode.toLowerCase();
+  showToast(`Default mode: ${state.defaultEditorMode}`, 'fa-columns');
+  renderApp();
+}
+
+// ===== REORDER MODE (panel grid) =====
+function toggleReorderMode() {
+  state.reorderMode = !state.reorderMode;
+  showToast(state.reorderMode ? 'Drag panels to reorder' : 'Order saved!', state.reorderMode ? 'fa-grip-vertical' : 'fa-check');
+  renderApp();
+}
+
+// ===== TEMPLATES SCREEN =====
+function renderTemplates() {
+  const templates = [
+    { id: 1, icon: '⚔️', title: 'Action Arc', genre: 'Action', desc: 'Hero discovers power, faces rival, epic confrontation', color: '#EF4444',
+      synopsis: 'A young warrior with a mysterious sealed power is thrust into conflict when a rival faction attacks their village. Through training and self-discovery, they unlock their true potential and face the antagonist in a climactic battle that reshapes the world.' },
+    { id: 2, icon: '💕', title: 'Romance Bloom', genre: 'Romance', desc: 'Two strangers meet, misunderstandings, confessions', color: '#EC4899',
+      synopsis: 'Two people from very different worlds keep crossing paths by chance. Initial misunderstandings create distance, but shared moments reveal deeper connections. A heartfelt confession under unexpected circumstances changes everything.' },
+    { id: 3, icon: '🔍', title: 'Mystery Unravels', genre: 'Mystery', desc: 'Strange event, investigation, shocking twist', color: '#8B5CF6',
+      synopsis: 'A seemingly ordinary day is shattered by a mysterious event that defies explanation. Our protagonist begins investigating, uncovering layers of deception and hidden motives. Just when the truth seems clear, a shocking revelation overturns everything.' },
+    { id: 4, icon: '🎭', title: 'Coming of Age', genre: 'Drama', desc: 'Growth, friendship tested, identity found', color: '#F59E0B',
+      synopsis: 'A student navigating the pressures of expectations and identity forms an unlikely friendship. When loyalties are tested by betrayal and circumstance, they must decide who they truly are and what they stand for.' },
+    { id: 5, icon: '🌌', title: 'Fantasy Quest', genre: 'Fantasy', desc: 'Chosen hero, ancient prophecy, world-saving journey', color: '#06B6D4',
+      synopsis: 'An unremarkable person is revealed to be the subject of an ancient prophecy. Joined by unlikely companions, they journey through magical realms, face mythical creatures, and confront a darkness that threatens to consume all light in the world.' },
+    { id: 6, icon: '🤖', title: 'Sci-Fi Awakening', genre: 'Sci-Fi', desc: 'Dystopian future, rebellion, human vs machine', color: '#10B981',
+      synopsis: 'In a future where AI governs all aspects of life, one person starts experiencing glitches that reveal the truth behind the system. They must decide whether to conform or lead a rebellion that could either free humanity or destroy it.' },
+  ];
+
+  return `
+    <div class="screen" data-screen="templates">
+      <div class="page-header" style="padding-top:16px">
+        <button class="header-btn" onclick="goBack()"><i class="fas fa-arrow-left"></i></button>
+        <h1 class="text-lg font-bold">Story Templates</h1>
+        <div style="width:40px"></div>
+      </div>
+      <div class="flex-1 overflow-y-auto px-5 pb-8">
+        <p class="text-sm text-txt-secondary mb-5 leading-relaxed">Start from a proven narrative structure. Each template pre-fills your Story Mode synopsis — customise it to make it yours.</p>
+        <div class="space-y-3">
+          ${templates.map(t => `
+            <div class="glass-card p-4 cursor-pointer hover:scale-[1.01] transition-transform" 
+                 onclick="useTemplate(${JSON.stringify(t).replace(/"/g, '&quot;')})">
+              <div class="flex items-start gap-3">
+                <div class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl flex-shrink-0" 
+                     style="background:${t.color}15">${t.icon}</div>
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center gap-2 mb-1">
+                    <h3 class="font-semibold text-[15px]">${t.title}</h3>
+                    <span class="text-[10px] px-2 py-0.5 rounded-full font-medium" 
+                          style="background:${t.color}20;color:${t.color}">${t.genre}</span>
+                  </div>
+                  <p class="text-sm text-txt-secondary leading-relaxed">${t.desc}</p>
+                </div>
+                <i class="fas fa-arrow-right text-txt-tertiary text-sm flex-shrink-0 mt-1"></i>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        <div class="glass-card p-4 mt-4 flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-accent-purple/10 flex items-center justify-center flex-shrink-0">
+            <i class="fas fa-lightbulb text-accent-purple"></i>
+          </div>
+          <div>
+            <p class="text-sm font-medium">Blank Canvas</p>
+            <p class="text-xs text-txt-tertiary">Start with a completely empty storyboard</p>
+          </div>
+          <button onclick="navigate('dashboard'); setTimeout(openCreateModal, 300)" 
+            class="gradient-btn px-4 py-2 rounded-xl text-white text-sm font-semibold ml-auto relative z-10">
+            Start
+          </button>
+        </div>
+      </div>
+      ${renderMenu()}
+    </div>`;
+}
+
+function useTemplate(t) {
+  // Pre-fill story mode with the template synopsis and navigate to create a new toon
+  state.templateSynopsis = t.synopsis;
+  state.templateGenre = t.genre;
+  showToast(`"${t.title}" template loaded!`, 'fa-magic');
+  // Open create modal pre-filled with genre, then open story mode
+  state.newToon.genre = t.genre;
+  state.createModal = true;
+  state.createStep = 1;
+  navigate('dashboard');
+  setTimeout(() => {
+    renderApp();
+    requestAnimationFrame(() => {
+      const modal = document.getElementById('createModal');
+      if (modal) modal.classList.add('open');
+    });
+  }, 300);
+}
+
+// ===== SHARED LINKS SCREEN =====
+function renderShared() {
+  const sharedLinks = [
+    { id: 1, title: 'Shadow Realm', episode: 'Episode 1: The Awakening', token: 'xK9mP2q', views: 1247, created: '2 days ago', cover: '/static/img/covers/1.jpg' },
+    { id: 2, title: 'Starlight', episode: 'Episode 2: First Light', token: 'bR4nPw1', views: 583, created: '5 days ago', cover: '/static/img/covers/2.jpg' },
+    { id: 3, title: 'Dark Prince', episode: 'Episode 3: The Reckoning', token: 'mT7kQz9', views: 2104, created: '1 week ago', cover: '/static/img/covers/3.jpg' },
+  ];
+
+  return `
+    <div class="screen" data-screen="shared">
+      <div class="page-header" style="padding-top:16px">
+        <button class="header-btn" onclick="goBack()"><i class="fas fa-arrow-left"></i></button>
+        <h1 class="text-lg font-bold">Shared Links</h1>
+        <div style="width:40px"></div>
+      </div>
+      <div class="flex-1 overflow-y-auto px-5 pb-8">
+        <p class="text-sm text-txt-secondary mb-5 leading-relaxed">All your publicly shared episodes. Anyone with the link can read them — no account required.</p>
+        ${sharedLinks.length === 0 ? `
+          <div class="flex flex-col items-center justify-center py-16 text-center">
+            <div class="w-16 h-16 rounded-2xl bg-white/5 flex items-center justify-center mb-4">
+              <i class="fas fa-share-alt text-2xl text-txt-tertiary"></i>
+            </div>
+            <p class="font-semibold mb-1">No shared episodes yet</p>
+            <p class="text-sm text-txt-secondary">Open an episode and tap Share to create a public link</p>
+          </div>` : `
+          <div class="space-y-3">
+            ${sharedLinks.map(link => `
+              <div class="glass-card p-4">
+                <div class="flex items-center gap-3 mb-3">
+                  <img src="${link.cover}" class="w-12 h-12 rounded-xl object-cover flex-shrink-0" alt="${link.title}">
+                  <div class="flex-1 min-w-0">
+                    <p class="font-semibold text-[14px] truncate">${link.title}</p>
+                    <p class="text-xs text-txt-tertiary truncate">${link.episode}</p>
+                  </div>
+                  <div class="text-right flex-shrink-0">
+                    <p class="text-sm font-semibold gradient-text">${link.views.toLocaleString()}</p>
+                    <p class="text-[10px] text-txt-tertiary">views</p>
+                  </div>
+                </div>
+                <div class="flex gap-2">
+                  <div class="flex-1 px-3 py-2 rounded-lg text-xs truncate" 
+                       style="background:var(--bg-primary);color:var(--accent-cyan)">
+                    ${window.location.origin}/share/${link.token}
+                  </div>
+                  <button onclick="navigator.clipboard?.writeText('${window.location.origin}/share/${link.token}'); showToast('Link copied!', 'fa-copy')"
+                    class="px-3 py-2 rounded-lg text-txt-secondary hover:text-txt-primary transition"
+                    style="background:var(--bg-primary)">
+                    <i class="fas fa-copy text-xs"></i>
+                  </button>
+                  <a href="${window.location.origin}/share/${link.token}" target="_blank"
+                    class="px-3 py-2 rounded-lg text-txt-secondary hover:text-txt-primary transition"
+                    style="background:var(--bg-primary)">
+                    <i class="fas fa-external-link-alt text-xs"></i>
+                  </a>
+                </div>
+                <div class="flex items-center justify-between mt-2">
+                  <span class="text-[10px] text-txt-tertiary">Shared ${link.created}</span>
+                  <button onclick="revokeShareLink(${link.id})" class="text-[10px] text-red-400 hover:text-red-300 transition">
+                    <i class="fas fa-times mr-1"></i>Revoke
+                  </button>
+                </div>
+              </div>
+            `).join('')}
+          </div>`}
+        
+        <!-- Info card -->
+        <div class="glass-card p-4 mt-4 flex items-start gap-3">
+          <i class="fas fa-info-circle text-accent-cyan mt-0.5 flex-shrink-0"></i>
+          <p class="text-xs text-txt-secondary leading-relaxed">Shared episodes are read-only public pages. Revoking a link makes it instantly inaccessible. Persistent sharing and view analytics require backend setup (Phase 3).</p>
+        </div>
+      </div>
+      ${renderMenu()}
+    </div>`;
+}
+
+function revokeShareLink(linkId) {
+  showToast('Share link revoked — link is now inactive', 'fa-times-circle');
+}
+
+
 function renderApp() {
   const app = document.getElementById('app');
   let html = '';
@@ -4763,6 +5321,8 @@ function renderApp() {
     case 'editor': html = renderEditor(); break;
     case 'characters': html = renderCharacters(); break;
     case 'settings': html = renderSettings(); break;
+    case 'templates': html = renderTemplates(); break;
+    case 'shared': html = renderShared(); break;
     default: html = renderLogin();
   }
   
