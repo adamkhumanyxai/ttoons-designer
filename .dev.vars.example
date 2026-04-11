@@ -1,0 +1,9 @@
+# Copy this file to .dev.vars and fill in your values
+# .dev.vars is gitignored — never commit your actual keys
+
+# Get your key from: https://openrouter.ai/keys
+OPENROUTER_API_KEY=sk-or-v1-YOUR_KEY_HERE
+
+# Optional: shown in your OpenRouter usage dashboard
+OPENROUTER_APP_NAME=T-Toons Designer
+OPENROUTER_APP_URL=https://ttoons.pages.dev
