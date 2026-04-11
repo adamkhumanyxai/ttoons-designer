@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0B0B0D">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>T-Toons</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.0/css/all.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="/static/app.css" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { 'sans': ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            bg: { primary: '#0B0B0D', secondary: '#111115', elevated: '#1A1A22', sheet: '#16161E' },
+            accent: { purple: '#8B5CF6', cyan: '#06B6D4', blue: '#2563EB' },
+            txt: { primary: '#F2F2F2', secondary: '#9A9A9A', tertiary: '#6B6B7B' }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-bg-primary text-txt-primary font-sans overflow-hidden">
+  <div id="app" class="h-[100dvh] w-full max-w-[430px] mx-auto relative overflow-hidden"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
