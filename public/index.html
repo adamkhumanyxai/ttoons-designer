@@ -6,6 +6,13 @@
   <meta name="theme-color" content="#0B0B0D">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="T-Toons">
+  <meta name="description" content="AI-Powered Webtoon Studio — create Korean manhwa with AI panel generation">
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="/static/manifest.json">
+  <!-- Apple Touch Icons -->
+  <link rel="apple-touch-icon" href="/static/img/icon-192.png">
+  <link rel="apple-touch-startup-image" href="/static/img/icon-512.png">
   <title>T-Toons</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.0/css/all.min.css" rel="stylesheet">
@@ -29,5 +36,15 @@
 <body class="bg-bg-primary text-txt-primary font-sans overflow-hidden">
   <div id="app" class="h-[100dvh] w-full max-w-[430px] mx-auto relative overflow-hidden"></div>
   <script src="/static/app.js"></script>
+  <script>
+    // Register service worker for PWA
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/static/sw.js')
+          .then(reg => console.log('T-Toons SW registered:', reg.scope))
+          .catch(err => console.log('SW registration failed:', err));
+      });
+    }
+  </script>
 </body>
 </html>

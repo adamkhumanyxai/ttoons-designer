@@ -48,6 +48,80 @@ const state = {
   quickSharePanels: [0, 1, 2],
   quickShareGenerating: false,
   quickShareReady: false,
+  // NEW: Generation Settings
+  selectedModel: 'flux2-pro',
+  selectedStyle: 'semi-realistic',
+  selectedAspectRatio: '9:16',
+  sfxMode: false,
+  sfxText: '',
+  negativePrompt: 'large anime eyes, chibi, manga, cartoon, 3D render, photorealistic, blurry, deformed, watermark, ugly',
+  // NEW: Advanced Generation
+  imageToImageOpen: false,
+  imageToImageFile: null,
+  imageToImageMode: 'i2i', // i2i | style-ref | char-ref
+  imageToImageUploads: [],
+  // NEW: Inpainting
+  inpaintOpen: false,
+  inpaintPanelId: null,
+  inpaintPrompt: '',
+  // NEW: Variations
+  variationsOpen: false,
+  variationsPanelId: null,
+  variationsMode: 'subtle', // subtle | strong
+  variationsData: [],
+  variationsGenerating: false,
+  // NEW: Image Adjustments
+  adjustmentsOpen: false,
+  adjustmentsPanelId: null,
+  adjustBrightness: 100,
+  adjustContrast: 100,
+  adjustSaturation: 100,
+  // NEW: Quick Sketch
+  sketchOpen: false,
+  sketchAIStrength: 70,
+  sketchDrawing: false,
+  // NEW: Scene Manager
+  sceneManagerOpen: false,
+  scenes: [],
+  sceneForm: { name: '', description: '', generating: false, imageReady: false },
+  // NEW: Character Creation Modal
+  characterModalOpen: false,
+  characterForm: { name: '', description: '', color: '#8B5CF6', uploadsCount: 0 },
+  // NEW: Upscaling
+  upscaleOpen: false,
+  upscalePanelId: null,
+  upscaleLevel: '2x',
+  upscaleGenerating: false,
+  // NEW: Prompt History
+  promptHistoryOpen: false,
+  promptHistoryPanelId: null,
+  // NEW: Register view
+  authView: 'login', // login | register
+  // NEW: Credits
+  creditsUsed: 12,
+  creditsTotal: 100,
+  // NEW: Outpaint
+  outpaintOpen: false,
+  outpaintPanelId: null,
+  outpaintDirection: null,
+  outpaintGenerating: false,
+  // NEW: Panel grid / filmstrip view
+  gridViewOpen: false,
+  // NEW: Undo/redo stacks
+  undoStack: [],
+  redoStack: [],
+  // NEW: Model Selector
+  modelSelectorOpen: false,
+  variationsCount: 4,
+  // NEW: Export
+  exportOpen: false,
+  exportFormat: 'png',
+  exportQuality: '2k',
+  exportWatermark: false,
+  exportGenerating: false,
+  // NEW: Import Panel
+  importPanelOpen: false,
+  importPanelPreview: null,
 };
 
 // ===== PLACEHOLDER DATA =====
@@ -91,6 +165,43 @@ const promptChips = {
   scene: ['Indoor', 'Outdoor', 'City', 'Forest', 'Ocean', 'Mountain', 'Ruins', 'Space', 'Underground'],
   panelType: ['Dialog', 'Action', 'Reveal', 'Emotional', 'Transition', 'Flashback', 'Cliffhanger'],
 };
+
+const aiModels = [
+  { id: 'flux2-pro', name: 'Flux.2 Pro', badge: 'Quality', desc: 'Best quality, slower', color: '#8B5CF6' },
+  { id: 'flux2-flex', name: 'Flux.2 Flex', badge: 'Fast', desc: 'Faster & cost-efficient', color: '#06B6D4' },
+  { id: 'gemini-flash', name: 'Gemini Flash', badge: 'Extended', desc: 'Extended aspect ratios', color: '#F59E0B' },
+];
+
+const stylePresets = [
+  { id: 'semi-realistic', name: 'Semi-Realistic', icon: 'fa-star-half-stroke', desc: 'Balanced manhwa look' },
+  { id: 'realistic', name: 'Realistic', icon: 'fa-person', desc: 'Cinematic & detailed' },
+  { id: 'cartoon', name: 'Cartoon', icon: 'fa-paintbrush', desc: 'Expressive & stylized' },
+];
+
+const aspectRatios = [
+  { id: '9:16', label: '9:16', icon: 'fa-mobile-screen', desc: 'Portrait (Webtoon)' },
+  { id: '1:1', label: '1:1', icon: 'fa-square', desc: 'Square' },
+  { id: '16:9', label: '16:9', icon: 'fa-display', desc: 'Wide' },
+];
+
+const storyTemplates = [
+  { id: 'action', name: 'Action Arc', icon: 'fa-bolt', color: '#EF4444', desc: 'Hero faces a powerful enemy', synopsis: 'A lone warrior discovers their dormant power after their city is attacked. Trained by a mysterious mentor, they must master their abilities in time to stop the approaching army of shadows before everything they love is destroyed.' },
+  { id: 'romance', name: 'Romance', icon: 'fa-heart', color: '#EC4899', desc: 'Two unlikely people meet', synopsis: 'Two strangers from opposite worlds collide at the worst possible moment — right before her contract marriage. Despite every reason to stay apart, every encounter pulls them closer, until one revelation changes everything between them.' },
+  { id: 'mystery', name: 'Mystery', icon: 'fa-magnifying-glass', color: '#8B5CF6', desc: 'Dark secrets unravel', synopsis: 'A detective receives an anonymous tip about a string of disappearances all connected to an elite academy. Going undercover as a student, they begin uncovering a conspiracy far older and darker than anyone imagined.' },
+  { id: 'drama', name: 'Drama', icon: 'fa-masks-theater', color: '#06B6D4', desc: 'Personal struggle & growth', synopsis: 'After losing her scholarship, a gifted musician takes a part-time job at a recording studio where she meets a reclusive producer with a buried past. Through music, they learn to trust again and face the ghosts they\'ve both been running from.' },
+];
+
+const scenesData = [
+  { id: 1, name: 'City Night', description: 'Neon-lit urban streets, rain-slicked pavement, towering buildings', image: '/static/img/panels/1.jpg' },
+  { id: 2, name: 'Ancient Ruins', description: 'Crumbling stone temple, overgrown with vines, mystical atmosphere', image: '/static/img/panels/3.jpg' },
+  { id: 3, name: 'Rooftop Dusk', description: 'Urban rooftop at golden hour, city skyline, warm dramatic sky', image: '/static/img/panels/5.jpg' },
+];
+
+const promptHistory = [
+  { panelId: 1, prompt: 'A dark city alleyway at night, lone figure under streetlight', enhanced: 'Dark city alleyway at night, lone figure under sodium streetlight. Korean manhwa style, naturally proportioned eyes, semi-realistic linework, soft cel-shading.', timestamp: '2h ago' },
+  { panelId: 2, prompt: 'Character looking up at crimson sky', enhanced: 'Medium shot character looking up at crimson sky with falling stars. Wide establishing shot, full environment visible. Dramatic lighting, high contrast, intense shadows, cinematic. Korean manhwa style.', timestamp: '2h ago' },
+  { panelId: 3, prompt: 'Two warriors facing each other', enhanced: 'Two warriors facing each other in ruined temple. Dynamic action pose, motion lines, dramatic perspective. Intense: harsh lighting, speed lines, impact effects. Korean manhwa style.', timestamp: '3h ago' },
+];
 
 // ===== NAVIGATION =====
 function navigate(screen, data = {}) {
@@ -149,7 +260,8 @@ function renderLogin() {
           <h1 class="text-3xl font-bold gradient-text text-center mb-1">T-Toons</h1>
           <p class="text-txt-tertiary text-sm text-center">AI-Powered Webtoon Studio</p>
         </div>
-        
+
+        ${state.authView === 'login' ? `
         <!-- Login Form -->
         <div class="w-full mt-10 space-y-4">
           <div>
@@ -160,14 +272,51 @@ function renderLogin() {
             <label class="text-xs text-txt-secondary mb-1.5 block font-medium">Password</label>
             <input type="password" class="input-field" placeholder="Enter password" value="••••••••">
           </div>
+          <div class="flex items-center justify-between pt-1">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <div class="w-4 h-4 rounded bg-accent-purple/20 border border-accent-purple/40 flex items-center justify-center">
+                <i class="fas fa-check text-accent-purple" style="font-size:9px"></i>
+              </div>
+              <span class="text-xs text-txt-secondary">Remember me</span>
+            </label>
+            <button class="text-xs text-accent-purple font-medium">Forgot password?</button>
+          </div>
           <button onclick="navigate('dashboard')" class="gradient-btn w-full py-3.5 rounded-xl text-white font-semibold text-[15px] mt-2 relative z-10">
             Sign In
           </button>
           <div class="text-center pt-2">
             <span class="text-txt-tertiary text-sm">Don't have an account? </span>
-            <button onclick="showToast('Registration coming soon!', 'fa-info-circle')" class="text-accent-purple text-sm font-medium hover:underline">Sign Up</button>
+            <button onclick="state.authView='register'; renderApp()" class="text-accent-purple text-sm font-medium hover:underline">Sign Up</button>
           </div>
         </div>
+        ` : `
+        <!-- Register Form -->
+        <div class="w-full mt-8 space-y-4">
+          <div>
+            <label class="text-xs text-txt-secondary mb-1.5 block font-medium">Your Name</label>
+            <input type="text" class="input-field" placeholder="Creator name">
+          </div>
+          <div>
+            <label class="text-xs text-txt-secondary mb-1.5 block font-medium">Email</label>
+            <input type="email" class="input-field" placeholder="your@email.com">
+          </div>
+          <div>
+            <label class="text-xs text-txt-secondary mb-1.5 block font-medium">Password</label>
+            <input type="password" class="input-field" placeholder="Create a password">
+          </div>
+          <div>
+            <label class="text-xs text-txt-secondary mb-1.5 block font-medium">Confirm Password</label>
+            <input type="password" class="input-field" placeholder="Confirm your password">
+          </div>
+          <button onclick="navigate('dashboard')" class="gradient-btn w-full py-3.5 rounded-xl text-white font-semibold text-[15px] mt-2 relative z-10">
+            Create Account
+          </button>
+          <div class="text-center pt-2">
+            <span class="text-txt-tertiary text-sm">Already have an account? </span>
+            <button onclick="state.authView='login'; renderApp()" class="text-accent-purple text-sm font-medium hover:underline">Sign In</button>
+          </div>
+        </div>
+        `}
         
         <!-- Divider -->
         <div class="flex items-center gap-3 mt-6 w-full">
@@ -191,13 +340,22 @@ function renderLogin() {
 
 // ===== RENDER: DASHBOARD =====
 function renderDashboard() {
+  const creditPct = Math.round((state.creditsUsed / state.creditsTotal) * 100);
+  const creditColor = creditPct > 80 ? '#EF4444' : creditPct > 60 ? '#F59E0B' : '#8B5CF6';
+
   const seriesGrid = seriesData.map(s => `
     <div class="series-card" onclick="navigate('series-detail', { series: ${JSON.stringify(s).replace(/'/g, "\\'")} })">
       <div class="series-card-img">
         <img src="${s.cover}" alt="${s.title}" loading="lazy">
+        <div class="absolute top-2 left-2">
+          <span class="text-[9px] px-1.5 py-0.5 rounded-full font-semibold" style="background:rgba(0,0,0,0.6);color:#F2F2F2">${s.genre}</span>
+        </div>
+        <div class="absolute top-2 right-2">
+          <span class="text-[9px] px-1.5 py-0.5 rounded-full font-semibold" style="background:rgba(139,92,246,0.7);color:#fff">${s.episodes} ep</span>
+        </div>
       </div>
-      <p class="text-[15px] font-medium mt-2.5 truncate">${s.subtitle}</p>
-      <p class="text-xs text-txt-secondary mt-0.5">Last Edited</p>
+      <p class="text-[13px] font-semibold mt-2 truncate">${s.title}</p>
+      <p class="text-[10px] text-txt-tertiary mt-0.5">${s.lastEdited}</p>
     </div>
   `).join('');
 
@@ -209,14 +367,26 @@ function renderDashboard() {
           <i class="fas fa-bars"></i>
         </button>
         <h1 class="text-xl font-bold gradient-text">T-Toons</h1>
-        <button class="header-btn" onclick="showToast('Search coming soon!')">
-          <i class="fas fa-search"></i>
+        <button class="header-btn" style="position:relative" onclick="showCreditsInfo()">
+          <i class="fas fa-bolt" style="color:${creditColor}"></i>
+          <span style="position:absolute;bottom:-2px;right:-2px;font-size:8px;background:${creditColor};color:white;border-radius:10px;padding:1px 4px;font-weight:700">${state.creditsTotal - state.creditsUsed}</span>
         </button>
       </div>
       
       <!-- Content -->
       <div class="flex-1 overflow-y-auto px-5 pb-48">
-        <h2 class="text-[26px] font-bold mt-3 mb-5">My Series</h2>
+        <!-- Credits Bar -->
+        <div class="mb-5 p-3 rounded-xl" style="background:rgba(139,92,246,0.06);border:1px solid rgba(139,92,246,0.12)">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] text-txt-secondary font-medium"><i class="fas fa-bolt mr-1" style="color:${creditColor}"></i>Generation Credits</span>
+            <span class="text-[11px] font-semibold" style="color:${creditColor}">${state.creditsUsed}/${state.creditsTotal} used</span>
+          </div>
+          <div class="h-1.5 rounded-full" style="background:rgba(255,255,255,0.08)">
+            <div class="h-full rounded-full transition-all" style="width:${creditPct}%;background:${creditColor}"></div>
+          </div>
+        </div>
+
+        <h2 class="text-[26px] font-bold mt-1 mb-5">My Series</h2>
         <div class="grid grid-cols-3 gap-3.5">
           ${seriesGrid}
         </div>
@@ -228,11 +398,11 @@ function renderDashboard() {
         <div class="space-y-3">
           <button onclick="openCreateModal()" 
             class="gradient-btn w-full py-4 rounded-2xl text-white font-semibold text-[15px] relative z-10">
-            New Toon
+            <i class="fas fa-plus mr-2"></i>New Toon
           </button>
           <button onclick="showToast('Import feature coming soon!', 'fa-info-circle')" 
             class="gradient-btn-alt w-full py-4 rounded-2xl font-semibold text-[15px]" style="color: var(--accent-purple)">
-            Import Toon
+            <i class="fas fa-file-import mr-2"></i>Import Toon
           </button>
         </div>
       </div>
@@ -244,6 +414,10 @@ function renderDashboard() {
       ${renderCreateModal()}
     </div>
   `;
+}
+
+function showCreditsInfo() {
+  showToast(`${state.creditsTotal - state.creditsUsed} credits remaining this month`, 'fa-bolt');
 }
 
 // ===== RENDER: MENU =====
@@ -266,7 +440,10 @@ function renderMenu() {
         <div class="menu-item" onclick="toggleMenu(); navigate('characters')">
           <i class="fas fa-users"></i> Characters
         </div>
-        <div class="menu-item" onclick="toggleMenu(); showToast('Templates coming soon!')">
+        <div class="menu-item" onclick="toggleMenu(); openSceneManager()">
+          <i class="fas fa-mountain-sun"></i> Scene Manager
+        </div>
+        <div class="menu-item" onclick="toggleMenu(); showToast('Story templates coming soon!')">
           <i class="fas fa-file-alt"></i> Templates
         </div>
         <div class="menu-item" onclick="toggleMenu(); showToast('Shared links view coming soon!')">
@@ -387,6 +564,11 @@ function renderEditor() {
           </div>
         </div>
         <div class="flex items-center gap-2">
+          <button onclick="openModelSelector()" 
+            class="text-[10px] px-2.5 py-1.5 rounded-lg font-semibold transition hover:opacity-80"
+            style="background:rgba(139,92,246,0.12);color:var(--accent-purple);border:1px solid rgba(139,92,246,0.25)">
+            <i class="fas fa-microchip mr-1 text-[9px]"></i>${aiModels.find(m=>m.id===state.selectedModel)?.badge || 'Quality'}
+          </button>
           <button class="header-btn" style="width:36px;height:36px" onclick="openStoryMode()">
             <i class="fas fa-book-open text-sm"></i>
           </button>
@@ -426,9 +608,10 @@ function renderEditor() {
           <div class="flex items-center justify-between mb-2">
             <span class="text-xs font-semibold text-txt-secondary">Episode</span>
             <div class="flex gap-2">
+              <button onclick="openGridView()" class="text-txt-tertiary hover:text-txt-primary transition" style="font-size:14px" title="Grid View"><i class="fas fa-th"></i></button>
+              <button onclick="openImportPanel()" class="text-txt-tertiary hover:text-txt-primary transition" style="font-size:14px" title="Import Panel"><i class="fas fa-file-import"></i></button>
               <button onclick="openQuickShare()" class="text-txt-tertiary hover:text-txt-primary transition" style="font-size:14px" title="Quick Share"><i class="fas fa-bolt"></i></button>
-              <button onclick="showShareModal()" class="text-txt-tertiary hover:text-txt-primary transition" style="font-size:14px"><i class="fas fa-share-square"></i></button>
-              <button onclick="showToast('Episode settings')" class="text-txt-tertiary hover:text-txt-primary transition" style="font-size:14px"><i class="fas fa-cog"></i></button>
+              <button onclick="openExport()" class="text-txt-tertiary hover:text-txt-primary transition" style="font-size:14px"><i class="fas fa-download"></i></button>
             </div>
           </div>
           <div class="flex gap-2 overflow-x-auto pb-2" style="-webkit-overflow-scrolling:touch">
@@ -447,6 +630,11 @@ function renderEditor() {
         <div class="prompt-bar">
           <input type="text" placeholder="Describe this panel..." id="promptInput" 
             onfocus="expandPromptOptions(true)" value="${panelData[state.selectedPanel - 1]?.prompt || ''}">
+          <button onclick="enhancePrompt()" title="Enhance prompt with AI" 
+            class="flex-shrink-0 w-9 h-9 rounded-lg flex items-center justify-center transition hover:bg-white/10"
+            style="color:var(--accent-cyan);font-size:14px">
+            <i class="fas fa-wand-magic-sparkles"></i>
+          </button>
           <button class="prompt-generate-btn ${state.generating ? 'generating' : ''}" onclick="simulateGenerate()">
             ${state.generating ? '<i class="fas fa-spinner fa-spin"></i>' : 'Generate'}
           </button>
@@ -519,6 +707,19 @@ function renderEditor() {
       ${renderStoryMode()}
       ${renderRemixPanel()}
       ${renderQuickShare()}
+      ${renderImageToImage()}
+      ${renderInpaint()}
+      ${renderVariations()}
+      ${renderAdjustments()}
+      ${renderUpscale()}
+      ${renderSketch()}
+      ${renderOutpaint()}
+      ${renderSceneManager()}
+      ${renderModelSelector()}
+      ${renderPromptHistory()}
+      ${renderGridView()}
+      ${renderImportPanel()}
+      ${renderExport()}
     </div>
   `;
 }
@@ -582,7 +783,7 @@ function renderToolbar() {
     { id: 'undo', icon: 'fa-undo', label: 'Undo' },
     { id: 'redo', icon: 'fa-redo', label: 'Redo' },
     { id: 'bubble', icon: 'fa-comment', label: 'Bubble' },
-    { id: 'text', icon: 'fa-font', label: 'Text' },
+    { id: 'sketch', icon: 'fa-pencil', label: 'Sketch' },
     { id: 'storymode', icon: 'fa-book-open', label: 'Story Mode' },
     { id: 'more', icon: 'fa-ellipsis-v', label: 'More' },
   ];
@@ -604,31 +805,59 @@ function renderCharacters() {
           <i class="fas fa-arrow-left"></i>
         </button>
         <h1 class="text-lg font-bold">Characters</h1>
-        <button class="header-btn" onclick="showToast('New character added!')">
-          <i class="fas fa-plus"></i>
+        <button class="header-btn" onclick="openCharacterModal()" style="background:rgba(139,92,246,0.15);border-color:rgba(139,92,246,0.3)">
+          <i class="fas fa-plus" style="color:var(--accent-purple)"></i>
         </button>
       </div>
       
       <div class="flex-1 overflow-y-auto px-5 pb-8">
-        <p class="text-sm text-txt-secondary mb-5">Save character profiles for consistent AI generation across all your panels.</p>
+        <p class="text-sm text-txt-secondary mb-5 leading-relaxed">Save character profiles for consistent AI generation. Characters are automatically injected into your panel prompts.</p>
         
         <div class="space-y-3">
           ${characters.map(ch => `
             <div class="glass-card p-4">
               <div class="flex items-start gap-3">
-                <div class="w-14 h-14 rounded-xl flex items-center justify-center text-xl font-bold flex-shrink-0" 
-                  style="background:${ch.color}20;color:${ch.color}">
-                  ${ch.name[0]}
+                <!-- Avatar / Reference Images -->
+                <div class="flex flex-col items-center gap-1.5">
+                  <div class="w-14 h-14 rounded-xl flex items-center justify-center text-xl font-bold flex-shrink-0" 
+                    style="background:${ch.color}20;color:${ch.color}">
+                    ${ch.name[0]}
+                  </div>
+                  <div class="flex gap-1">
+                    ${[1,2,3].map(i => `
+                      <div class="w-3.5 h-3.5 rounded-sm cursor-pointer" 
+                        style="background:${i <= (ch.refs||1) ? ch.color+'40' : 'rgba(255,255,255,0.05)'};border:1px solid ${i <= (ch.refs||1) ? ch.color+'60' : 'rgba(255,255,255,0.08)'}">
+                      </div>
+                    `).join('')}
+                  </div>
+                  <span class="text-[9px] text-txt-tertiary">${ch.refs||1}/4 refs</span>
                 </div>
-                <div class="flex-1">
+                <div class="flex-1 min-w-0">
                   <div class="flex items-center justify-between">
                     <h3 class="font-semibold text-[15px]">${ch.name}</h3>
-                    <button class="text-txt-tertiary hover:text-txt-primary text-sm"><i class="fas fa-pen"></i></button>
+                    <div class="flex gap-2">
+                      <button class="text-txt-tertiary hover:text-accent-cyan text-sm transition" onclick="showToast('Edit character coming soon!')"><i class="fas fa-pen-to-square"></i></button>
+                      <button class="text-txt-tertiary hover:text-red-400 text-sm transition" onclick="showToast('Character deleted', 'fa-trash')"><i class="fas fa-trash"></i></button>
+                    </div>
                   </div>
                   <p class="text-sm text-txt-secondary mt-1 leading-relaxed">${ch.desc}</p>
-                  <div class="flex gap-1.5 mt-2">
-                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-white/5 text-txt-tertiary">Used in 12 panels</span>
+                  <div class="flex gap-1.5 mt-2 flex-wrap">
+                    <span class="text-[10px] px-2 py-0.5 rounded-full" style="background:${ch.color}15;color:${ch.color}">Used in ${ch.usedIn || 12} panels</span>
+                    <button onclick="showToast('Character injected into next prompt!', 'fa-user')" class="text-[10px] px-2 py-0.5 rounded-full cursor-pointer transition hover:opacity-80" style="background:rgba(255,255,255,0.05);color:var(--text-tertiary)">
+                      <i class="fas fa-plus text-[8px] mr-0.5"></i>Use in editor
+                    </button>
                   </div>
+                </div>
+              </div>
+              <!-- Identity Lock indicator -->
+              <div class="mt-3 pt-3 flex items-center justify-between" style="border-top:1px solid rgba(255,255,255,0.04)">
+                <div class="flex items-center gap-1.5">
+                  <i class="fas fa-lock text-[10px] text-accent-purple"></i>
+                  <span class="text-[11px] text-txt-tertiary">Identity Lock active</span>
+                </div>
+                <div class="flex gap-2">
+                  <span class="text-[9px] px-1.5 py-0.5 rounded-full" style="background:rgba(139,92,246,0.15);color:#8B5CF6">Face</span>
+                  <span class="text-[9px] px-1.5 py-0.5 rounded-full" style="background:rgba(6,182,212,0.15);color:#06B6D4">Style</span>
                 </div>
               </div>
             </div>
@@ -636,14 +865,125 @@ function renderCharacters() {
         </div>
         
         <!-- Add Character Card -->
-        <div class="glass-card p-8 mt-4 flex flex-col items-center justify-center cursor-pointer" style="border-style:dashed" 
-          onclick="showToast('Character creation modal coming soon!')">
+        <div class="glass-card p-8 mt-4 flex flex-col items-center justify-center cursor-pointer hover:border-accent-purple/30 transition-all" style="border-style:dashed" 
+          onclick="openCharacterModal()">
           <div class="w-12 h-12 rounded-full bg-accent-purple/10 flex items-center justify-center mb-3">
             <i class="fas fa-plus text-accent-purple"></i>
           </div>
           <p class="text-sm font-medium text-txt-secondary">Add New Character</p>
-          <p class="text-xs text-txt-tertiary mt-1">Define appearance & traits</p>
+          <p class="text-xs text-txt-tertiary mt-1">Define appearance, traits & reference images</p>
         </div>
+      </div>
+      
+      <!-- Character Creation Modal -->
+      ${renderCharacterModal()}
+    </div>
+  `;
+}
+
+function openCharacterModal() {
+  state.characterModalOpen = true;
+  state.characterForm = { name: '', description: '', color: '#8B5CF6', uploadsCount: 0 };
+  renderApp();
+  requestAnimationFrame(() => {
+    const overlay = document.getElementById('characterModal');
+    if (overlay) overlay.classList.add('open');
+  });
+}
+
+function closeCharacterModal() {
+  state.characterModalOpen = false;
+  renderApp();
+}
+
+function saveCharacter() {
+  const nameEl = document.getElementById('charName');
+  const descEl = document.getElementById('charDesc');
+  const name = nameEl?.value?.trim() || '';
+  const desc = descEl?.value?.trim() || '';
+  if (!name) { showToast('Character needs a name!', 'fa-exclamation-triangle'); return; }
+  if (!desc) { showToast('Add a description for your character!', 'fa-exclamation-triangle'); return; }
+  characters.push({ id: Date.now(), name, desc, color: state.characterForm.color, refs: state.characterForm.uploadsCount, usedIn: 0 });
+  closeCharacterModal();
+  showToast(`${name} added to your cast!`, 'fa-user-plus');
+}
+
+function renderCharacterModal() {
+  if (!state.characterModalOpen) return '';
+  const colors = ['#8B5CF6', '#06B6D4', '#EF4444', '#F59E0B', '#10B981', '#EC4899'];
+  return `
+    <div class="modal-overlay ${state.characterModalOpen ? 'open' : ''}" id="characterModal" onclick="closeCharacterModal()">
+      <div class="modal-content" onclick="event.stopPropagation()" style="max-height:85vh;overflow-y:auto">
+        <div class="flex items-center justify-between mb-5">
+          <h3 class="text-lg font-bold"><i class="fas fa-user-plus mr-2 text-accent-purple"></i>New Character</h3>
+          <button onclick="closeCharacterModal()" class="text-txt-tertiary hover:text-txt-primary"><i class="fas fa-times"></i></button>
+        </div>
+        
+        <!-- Name -->
+        <div class="mb-4">
+          <label class="text-xs text-txt-secondary font-medium mb-1.5 block">Character Name</label>
+          <input type="text" id="charName" class="input-field" placeholder="e.g. Kai, Luna, Rex..." style="font-size:14px;padding:12px 14px">
+        </div>
+        
+        <!-- Description -->
+        <div class="mb-4">
+          <label class="text-xs text-txt-secondary font-medium mb-1.5 block">Appearance & Traits</label>
+          <textarea id="charDesc" class="input-field" rows="3" placeholder="Describe physical appearance in detail: hair color/style, eye color, clothing style, body type, distinctive features..." style="font-size:13px;padding:12px 14px;resize:none;line-height:1.5"></textarea>
+          <p class="text-[10px] text-txt-tertiary mt-1">This gets injected into every AI panel prompt when this character is selected</p>
+        </div>
+        
+        <!-- Color Tag -->
+        <div class="mb-4">
+          <label class="text-xs text-txt-secondary font-medium mb-2 block">Color Tag</label>
+          <div class="flex gap-2">
+            ${colors.map(c => `
+              <button onclick="state.characterForm.color='${c}'; document.querySelectorAll('.color-dot').forEach(d=>d.classList.remove('ring-2')); this.querySelector('.color-dot').classList.add('ring-2')"
+                class="w-7 h-7 rounded-full flex items-center justify-center cursor-pointer transition" style="background:${c}20;border:1.5px solid ${c}40">
+                <div class="color-dot w-4 h-4 rounded-full ${state.characterForm.color === c ? 'ring-2' : ''}" style="background:${c};ring-color:${c}"></div>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+        
+        <!-- Reference Images -->
+        <div class="mb-5">
+          <label class="text-xs text-txt-secondary font-medium mb-1.5 block">Reference Images (2-4 recommended)</label>
+          <div class="grid grid-cols-4 gap-2">
+            ${[0,1,2,3].map(i => `
+              <div onclick="showToast('Image upload ready for backend!', 'fa-image')" class="aspect-square rounded-xl cursor-pointer flex items-center justify-center transition hover:border-accent-purple/40" 
+                style="background:rgba(255,255,255,0.03);border:1.5px dashed rgba(255,255,255,0.1)">
+                ${i < state.characterForm.uploadsCount ? 
+                  `<i class="fas fa-check-circle text-green-400"></i>` :
+                  `<i class="fas fa-plus text-txt-tertiary text-xs"></i>`
+                }
+              </div>
+            `).join('')}
+          </div>
+          <p class="text-[10px] text-txt-tertiary mt-1">Used for Identity Lock — face & style consistency across panels</p>
+        </div>
+        
+        <!-- Identity Lock Options -->
+        <div class="mb-5 p-3 rounded-xl" style="background:rgba(139,92,246,0.06);border:1px solid rgba(139,92,246,0.15)">
+          <div class="flex items-center gap-2 mb-2">
+            <i class="fas fa-lock text-xs text-accent-purple"></i>
+            <span class="text-xs font-semibold text-txt-secondary">Identity Lock</span>
+            <span class="text-[9px] px-1.5 py-0.5 rounded-full ml-auto" style="background:rgba(139,92,246,0.2);color:#8B5CF6">Powered by Gemini</span>
+          </div>
+          <div class="flex gap-2">
+            <label class="flex items-center gap-1.5 cursor-pointer">
+              <div class="w-4 h-4 rounded bg-accent-purple/20 border border-accent-purple/40 flex items-center justify-center"><i class="fas fa-check text-accent-purple" style="font-size:8px"></i></div>
+              <span class="text-[11px] text-txt-secondary">Face consistency</span>
+            </label>
+            <label class="flex items-center gap-1.5 cursor-pointer">
+              <div class="w-4 h-4 rounded bg-accent-cyan/20 border border-accent-cyan/40 flex items-center justify-center"><i class="fas fa-check text-accent-cyan" style="font-size:8px"></i></div>
+              <span class="text-[11px] text-txt-secondary">Style consistency</span>
+            </label>
+          </div>
+        </div>
+        
+        <button onclick="saveCharacter()" class="gradient-btn w-full py-3.5 rounded-xl text-white font-semibold text-[15px] relative z-10">
+          <i class="fas fa-user-plus mr-2"></i>Add to Cast
+        </button>
       </div>
     </div>
   `;
@@ -676,24 +1016,97 @@ function renderSettings() {
             <button class="text-xs text-accent-purple font-medium hover:underline">Edit Profile</button>
           </div>
         </div>
+
+        <!-- Credits -->
+        <div class="mb-8">
+          <h3 class="text-xs text-txt-tertiary font-semibold uppercase tracking-wider mb-3">Generation Credits</h3>
+          <div class="glass-card p-4">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <p class="font-semibold text-[15px]">${state.creditsTotal - state.creditsUsed} remaining</p>
+                <p class="text-xs text-txt-tertiary mt-0.5">${state.creditsUsed} of ${state.creditsTotal} used this month</p>
+              </div>
+              <div class="w-14 h-14 rounded-full flex items-center justify-center" style="background:rgba(139,92,246,0.1);border:2px solid rgba(139,92,246,0.3)">
+                <i class="fas fa-bolt text-accent-purple text-lg"></i>
+              </div>
+            </div>
+            <div class="h-2 rounded-full overflow-hidden" style="background:rgba(255,255,255,0.06)">
+              <div class="h-full rounded-full" style="width:${Math.round(state.creditsUsed/state.creditsTotal*100)}%;background:linear-gradient(90deg,#7C3AED,#4F46E5)"></div>
+            </div>
+            <button onclick="showToast('Upgrade plan coming soon!', 'fa-star')" class="gradient-btn w-full py-2.5 rounded-xl text-white font-medium text-sm relative z-10 mt-3">
+              <i class="fas fa-arrow-up mr-1"></i> Get More Credits
+            </button>
+          </div>
+        </div>
+        
+        <!-- AI Generation Config -->
+        <div class="mb-8">
+          <h3 class="text-xs text-txt-tertiary font-semibold uppercase tracking-wider mb-3">AI Generation</h3>
+          <div class="glass-card p-4 space-y-5">
+            <!-- Default Model -->
+            <div>
+              <label class="text-xs text-txt-secondary mb-2 block font-medium">Default Model</label>
+              <div class="space-y-2">
+                ${aiModels.map(m => `
+                  <div onclick="state.selectedModel='${m.id}'; renderApp();" 
+                    class="flex items-center gap-3 p-3 rounded-xl cursor-pointer transition"
+                    style="background:${state.selectedModel===m.id ? m.color+'15' : 'rgba(255,255,255,0.03)'};border:1px solid ${state.selectedModel===m.id ? m.color+'40' : 'rgba(255,255,255,0.06)'}">
+                    <div class="w-3 h-3 rounded-full border-2 flex items-center justify-center flex-shrink-0" style="border-color:${m.color}">
+                      ${state.selectedModel===m.id ? `<div class="w-1.5 h-1.5 rounded-full" style="background:${m.color}"></div>` : ''}
+                    </div>
+                    <div class="flex-1">
+                      <div class="flex items-center gap-2">
+                        <span class="text-sm font-medium">${m.name}</span>
+                        <span class="text-[9px] px-1.5 py-0.5 rounded-full font-semibold" style="background:${m.color}20;color:${m.color}">${m.badge}</span>
+                      </div>
+                      <p class="text-[11px] text-txt-tertiary">${m.desc}</p>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+            <!-- Default Style -->
+            <div>
+              <label class="text-xs text-txt-secondary mb-2 block font-medium">Default Style</label>
+              <div class="flex gap-2">
+                ${stylePresets.map(s => `
+                  <button onclick="state.selectedStyle='${s.id}'; renderApp();" 
+                    class="flex-1 p-2.5 rounded-xl text-center transition"
+                    style="background:${state.selectedStyle===s.id ? 'rgba(139,92,246,0.15)' : 'rgba(255,255,255,0.03)'};border:1px solid ${state.selectedStyle===s.id ? 'rgba(139,92,246,0.4)' : 'rgba(255,255,255,0.06)'}">
+                    <i class="fas ${s.icon} text-sm mb-1 block ${state.selectedStyle===s.id ? 'text-accent-purple' : 'text-txt-tertiary'}"></i>
+                    <span class="text-[10px] font-medium ${state.selectedStyle===s.id ? 'text-accent-purple' : 'text-txt-secondary'}">${s.name}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+            <!-- Default Aspect Ratio -->
+            <div>
+              <label class="text-xs text-txt-secondary mb-2 block font-medium">Default Aspect Ratio</label>
+              <div class="flex gap-2">
+                ${aspectRatios.map(r => `
+                  <button onclick="state.selectedAspectRatio='${r.id}'; renderApp();"
+                    class="flex-1 p-2.5 rounded-xl text-center transition"
+                    style="background:${state.selectedAspectRatio===r.id ? 'rgba(6,182,212,0.15)' : 'rgba(255,255,255,0.03)'};border:1px solid ${state.selectedAspectRatio===r.id ? 'rgba(6,182,212,0.4)' : 'rgba(255,255,255,0.06)'}">
+                    <i class="fas ${r.icon} text-sm mb-1 block ${state.selectedAspectRatio===r.id ? 'text-accent-cyan' : 'text-txt-tertiary'}"></i>
+                    <span class="text-[10px] font-medium ${state.selectedAspectRatio===r.id ? 'text-accent-cyan' : 'text-txt-secondary'}">${r.label}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
         
         <!-- API Configuration -->
         <div class="mb-8">
-          <h3 class="text-xs text-txt-tertiary font-semibold uppercase tracking-wider mb-3">AI Configuration</h3>
+          <h3 class="text-xs text-txt-tertiary font-semibold uppercase tracking-wider mb-3">API Configuration</h3>
           <div class="glass-card p-4 space-y-4">
             <div>
               <label class="text-xs text-txt-secondary mb-1.5 block font-medium">OpenRouter API Key</label>
               <input type="password" class="input-field text-sm" placeholder="sk-or-..." value="sk-or-••••••••••••">
-            </div>
-            <div>
-              <label class="text-xs text-txt-secondary mb-1.5 block font-medium">Preferred Model</label>
-              <div class="input-field text-sm flex items-center justify-between cursor-pointer">
-                <span>Flux Pro 1.1</span>
-                <i class="fas fa-chevron-down text-txt-tertiary text-xs"></i>
-              </div>
+              <p class="text-[10px] text-txt-tertiary mt-1">Stored securely server-side. Never exposed to the browser.</p>
             </div>
             <button onclick="showToast('API key saved!')" class="gradient-btn w-full py-2.5 rounded-xl text-white font-medium text-sm relative z-10">
-              Save Configuration
+              Save API Key
             </button>
           </div>
         </div>
@@ -707,35 +1120,53 @@ function renderSettings() {
                 <p class="text-sm font-medium">Default Editor Mode</p>
                 <p class="text-xs text-txt-tertiary mt-0.5">Canvas or Flow mode on open</p>
               </div>
-              <span class="text-xs text-accent-purple font-medium">Canvas</span>
+              <span class="text-xs text-accent-purple font-medium cursor-pointer" onclick="showToast('Toggle coming soon!')">Canvas</span>
             </div>
             <div class="p-4 flex items-center justify-between">
               <div>
                 <p class="text-sm font-medium">Auto-enhance Prompts</p>
-                <p class="text-xs text-txt-tertiary mt-0.5">AI improves your prompts automatically</p>
+                <p class="text-xs text-txt-tertiary mt-0.5">AI improves your prompts before generation</p>
               </div>
-              <div class="w-11 h-6 rounded-full bg-accent-purple/30 relative cursor-pointer">
-                <div class="w-5 h-5 rounded-full bg-accent-purple absolute top-0.5 right-0.5 transition-all"></div>
+              <div class="w-11 h-6 rounded-full relative cursor-pointer" style="background:rgba(139,92,246,0.3)" onclick="showToast('Auto-enhance toggled!')">
+                <div class="w-5 h-5 rounded-full absolute top-0.5 right-0.5 transition-all" style="background:var(--accent-purple)"></div>
               </div>
             </div>
             <div class="p-4 flex items-center justify-between">
               <div>
-                <p class="text-sm font-medium">Export Quality</p>
-                <p class="text-xs text-txt-tertiary mt-0.5">Resolution for exported images</p>
+                <p class="text-sm font-medium">SFX Text Mode</p>
+                <p class="text-xs text-txt-tertiary mt-0.5">Route sound effects to Sourceful for text accuracy</p>
               </div>
-              <span class="text-xs text-accent-purple font-medium">2K</span>
+              <div class="w-11 h-6 rounded-full relative cursor-pointer" style="background:rgba(255,255,255,0.08)" onclick="state.sfxMode=!state.sfxMode; renderApp();">
+                <div class="w-5 h-5 rounded-full absolute top-0.5 transition-all" style="background:var(--text-tertiary);${state.sfxMode ? 'right:0.125rem;background:var(--accent-purple)' : 'left:0.125rem'}"></div>
+              </div>
+            </div>
+            <div class="p-4 flex items-center justify-between">
+              <div>
+                <p class="text-sm font-medium">Show Prompt History</p>
+                <p class="text-xs text-txt-tertiary mt-0.5">View prompts used for each panel</p>
+              </div>
+              <span class="text-xs text-accent-cyan font-medium">Always on</span>
             </div>
           </div>
         </div>
+
+        <!-- Negative Prompt -->
+        <div class="mb-8">
+          <h3 class="text-xs text-txt-tertiary font-semibold uppercase tracking-wider mb-3">Global Negative Prompt</h3>
+          <div class="glass-card p-4">
+            <textarea id="globalNegative" class="input-field text-xs" rows="3" style="padding:10px 12px;resize:none;line-height:1.6">${state.negativePrompt}</textarea>
+            <p class="text-[10px] text-txt-tertiary mt-1.5">Applied to every generation automatically. Keep "large anime eyes" to enforce manhwa style.</p>
+            <button onclick="state.negativePrompt=document.getElementById('globalNegative')?.value||state.negativePrompt; showToast('Negative prompt saved!')" class="text-xs text-accent-purple font-medium mt-2">Save Changes</button>
+          </div>
+        </div>
         
-        <!-- Danger Zone -->
+        <!-- About -->
         <div>
-          <h3 class="text-xs text-red-400/80 font-semibold uppercase tracking-wider mb-3">Danger Zone</h3>
-          <div class="glass-card p-4" style="border-color: rgba(239,68,68,0.15)">
-            <button class="text-sm text-red-400 font-medium hover:underline" onclick="showToast('This would delete your account', 'fa-exclamation-triangle')">
-              Delete Account
-            </button>
-            <p class="text-xs text-txt-tertiary mt-1">Permanently delete your account and all data</p>
+          <h3 class="text-xs text-txt-tertiary font-semibold uppercase tracking-wider mb-3">About</h3>
+          <div class="glass-card p-4 space-y-2">
+            <div class="flex justify-between"><span class="text-sm text-txt-secondary">Version</span><span class="text-sm font-medium">1.0.0 (MVP)</span></div>
+            <div class="flex justify-between"><span class="text-sm text-txt-secondary">Platform</span><span class="text-sm font-medium">Cloudflare Pages</span></div>
+            <div class="flex justify-between"><span class="text-sm text-txt-secondary">AI Engine</span><span class="text-sm font-medium">OpenRouter</span></div>
           </div>
         </div>
       </div>
@@ -845,7 +1276,8 @@ function setTool(tool) {
     renderApp(); return;
   }
   if (tool === 'storymode') { openStoryMode(); return; }
-  if (tool === 'more') { showToast('More options coming soon!'); return; }
+  if (tool === 'sketch') { openSketch(); return; }
+  if (tool === 'more') { openEditorMoreOptions(); return; }
   state.activeTool = tool;
   renderApp();
 }
@@ -2444,6 +2876,1674 @@ function renderQuickShare() {
   `;
 }
 
+
+// =====================================================
+// FEATURE: IMAGE-TO-IMAGE / STYLE REF / CHAR REF UPLOAD
+// =====================================================
+
+function openImageToImage(mode = 'i2i') {
+  state.imageToImageOpen = true;
+  state.imageToImageMode = mode;
+  state.imageToImageUploads = [];
+  renderApp();
+  requestAnimationFrame(() => {
+    const el = document.getElementById('i2iOverlay');
+    if (el) el.classList.add('open');
+  });
+}
+
+function closeImageToImage() {
+  state.imageToImageOpen = false;
+  renderApp();
+}
+
+function renderImageToImage() {
+  if (!state.imageToImageOpen) return '';
+  const modes = [
+    { id: 'i2i', icon: 'fa-image', label: 'Image-to-Image', desc: 'Use image as base, generate variations keeping composition' },
+    { id: 'style-ref', icon: 'fa-palette', label: 'Style Reference', desc: 'Transfer the art style from a reference image' },
+    { id: 'char-ref', icon: 'fa-user', label: 'Character Reference', desc: 'Lock character identity from a reference photo' },
+  ];
+  const currentMode = modes.find(m => m.id === state.imageToImageMode) || modes[0];
+
+  return `
+    <div class="modal-overlay open" id="i2iOverlay" onclick="closeImageToImage()">
+      <div class="modal-content" onclick="event.stopPropagation()" style="max-height:88vh;overflow-y:auto">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-base font-bold"><i class="fas fa-upload mr-2 text-accent-cyan"></i>Image Input</h3>
+          <button onclick="closeImageToImage()" class="text-txt-tertiary hover:text-txt-primary"><i class="fas fa-times"></i></button>
+        </div>
+
+        <!-- Mode Selector -->
+        <div class="flex gap-2 mb-4 overflow-x-auto pb-1">
+          ${modes.map(m => `
+            <button onclick="state.imageToImageMode='${m.id}'; renderApp(); requestAnimationFrame(()=>{const el=document.getElementById('i2iOverlay');if(el)el.classList.add('open')})"
+              class="chip flex-shrink-0 ${state.imageToImageMode === m.id ? 'selected' : ''}">
+              <i class="fas ${m.icon} text-[10px]"></i>${m.label}
+            </button>
+          `).join('')}
+        </div>
+
+        <!-- Description -->
+        <div class="glass-card p-3 mb-4" style="border-color:rgba(6,182,212,0.2)">
+          <p class="text-xs text-txt-secondary"><i class="fas fa-info-circle mr-1 text-accent-cyan"></i>${currentMode.desc}</p>
+        </div>
+
+        <!-- Upload Zone -->
+        <div id="i2iDropZone" 
+          class="rounded-xl border-2 border-dashed flex flex-col items-center justify-center gap-3 py-8 cursor-pointer transition-all"
+          style="border-color:var(--border-subtle);background:var(--bg-primary)"
+          onclick="document.getElementById('i2iFileInput').click()"
+          ondragover="event.preventDefault();this.style.borderColor='var(--accent-cyan)'"
+          ondragleave="this.style.borderColor='var(--border-subtle)'"
+          ondrop="event.preventDefault();this.style.borderColor='var(--border-subtle)';handleI2IFileDrop(event)">
+          ${state.imageToImageUploads.length > 0 ? `
+            <div class="grid grid-cols-2 gap-2 w-full px-4">
+              ${state.imageToImageUploads.map((url, i) => `
+                <div class="relative rounded-lg overflow-hidden aspect-square">
+                  <img src="${url}" class="w-full h-full object-cover">
+                  <button onclick="event.stopPropagation();state.imageToImageUploads.splice(${i},1);renderApp();requestAnimationFrame(()=>{const el=document.getElementById('i2iOverlay');if(el)el.classList.add('open')})"
+                    class="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 flex items-center justify-center text-white" style="font-size:9px">
+                    <i class="fas fa-times"></i>
+                  </button>
+                </div>
+              `).join('')}
+              ${state.imageToImageUploads.length < 4 ? `
+                <div class="rounded-lg border-2 border-dashed aspect-square flex items-center justify-center" style="border-color:var(--border-subtle)">
+                  <i class="fas fa-plus text-txt-tertiary"></i>
+                </div>
+              ` : ''}
+            </div>
+          ` : `
+            <div class="w-14 h-14 rounded-2xl flex items-center justify-center" style="background:rgba(6,182,212,0.1)">
+              <i class="fas fa-cloud-upload-alt text-2xl text-accent-cyan"></i>
+            </div>
+            <div class="text-center">
+              <p class="text-sm font-medium text-txt-primary">Drop image here or tap to upload</p>
+              <p class="text-xs text-txt-tertiary mt-1">JPG, PNG, WEBP • Max 10MB • Up to 4 images</p>
+            </div>
+          `}
+        </div>
+        <input type="file" id="i2iFileInput" accept="image/*" multiple class="hidden" onchange="handleI2IFileSelect(event)">
+
+        ${state.imageToImageMode === 'i2i' ? `
+          <!-- Strength Slider -->
+          <div class="mt-4">
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-xs font-semibold text-txt-secondary">Image Strength</label>
+              <span id="i2iStrengthVal" class="text-xs font-bold text-accent-cyan">70%</span>
+            </div>
+            <input type="range" min="10" max="95" value="70" class="remix-slider w-full"
+              oninput="document.getElementById('i2iStrengthVal').textContent=this.value+'%'">
+            <div class="flex justify-between mt-1">
+              <span class="text-[10px] text-txt-tertiary">Close to original</span>
+              <span class="text-[10px] text-txt-tertiary">High creativity</span>
+            </div>
+          </div>
+        ` : ''}
+
+        <button onclick="applyImageInput()" 
+          class="gradient-btn w-full py-3 rounded-xl text-white font-semibold text-sm mt-4 relative z-10">
+          <i class="fas fa-wand-magic-sparkles mr-2"></i>Apply & Generate
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function handleI2IFileSelect(event) {
+  const files = Array.from(event.target.files);
+  files.forEach(file => {
+    if (state.imageToImageUploads.length >= 4) return;
+    const url = URL.createObjectURL(file);
+    state.imageToImageUploads.push(url);
+  });
+  renderApp();
+  requestAnimationFrame(() => {
+    const el = document.getElementById('i2iOverlay');
+    if (el) el.classList.add('open');
+  });
+}
+
+function handleI2IFileDrop(event) {
+  const files = Array.from(event.dataTransfer.files).filter(f => f.type.startsWith('image/'));
+  files.forEach(file => {
+    if (state.imageToImageUploads.length >= 4) return;
+    const url = URL.createObjectURL(file);
+    state.imageToImageUploads.push(url);
+  });
+  renderApp();
+  requestAnimationFrame(() => {
+    const el = document.getElementById('i2iOverlay');
+    if (el) el.classList.add('open');
+  });
+}
+
+function applyImageInput() {
+  if (state.imageToImageUploads.length === 0) {
+    showToast('Upload at least one reference image!', 'fa-exclamation-triangle');
+    return;
+  }
+  const modeLabels = { 'i2i': 'Image-to-Image', 'style-ref': 'Style Reference', 'char-ref': 'Character Reference' };
+  closeImageToImage();
+  showToast(`${modeLabels[state.imageToImageMode]} active — generate your panel now!`, 'fa-check-circle');
+}
+
+// =====================================================
+// FEATURE: INPAINTING (REGION-BASED EDITING)
+// =====================================================
+
+function openInpaint(panelId) {
+  state.inpaintOpen = true;
+  state.inpaintPanelId = panelId;
+  state.inpaintPrompt = '';
+  renderApp();
+  requestAnimationFrame(() => {
+    const el = document.getElementById('inpaintOverlay');
+    if (el) el.classList.add('open');
+  });
+}
+
+function closeInpaint() {
+  state.inpaintOpen = false;
+  renderApp();
+}
+
+function renderInpaint() {
+  if (!state.inpaintOpen) return '';
+  const panel = panelData.find(p => p.id === state.inpaintPanelId) || panelData[0];
+  return `
+    <div class="modal-overlay open" id="inpaintOverlay" onclick="closeInpaint()">
+      <div onclick="event.stopPropagation()" style="width:100%;max-width:430px;max-height:95vh;display:flex;flex-direction:column;background:var(--bg-elevated);border-radius:20px;overflow:hidden">
+        <!-- Header -->
+        <div class="page-header" style="padding:12px 16px;flex-shrink:0">
+          <button onclick="closeInpaint()" class="header-btn" style="width:36px;height:36px">
+            <i class="fas fa-arrow-left text-sm"></i>
+          </button>
+          <h3 class="text-base font-bold"><i class="fas fa-brush mr-2 text-accent-purple"></i>Inpaint Region</h3>
+          <button onclick="applyInpaint()" class="text-xs font-semibold px-3 py-1.5 rounded-lg text-white" style="background:linear-gradient(135deg,#7C3AED,#4F46E5)">Apply</button>
+        </div>
+
+        <!-- Canvas Area -->
+        <div class="relative flex-shrink-0" style="max-height:50vh;overflow:hidden">
+          <img src="${panel.image}" class="w-full block" alt="Panel" id="inpaintImg">
+          <!-- Inpaint canvas overlay -->
+          <canvas id="inpaintCanvas" class="absolute inset-0 w-full h-full" style="cursor:crosshair;opacity:0.7"></canvas>
+          <!-- Brush indicator -->
+          <div class="absolute top-3 right-3 px-2 py-1 rounded-lg text-xs font-medium" style="background:var(--glass-bg);border:1px solid var(--accent-purple)">
+            <i class="fas fa-circle text-accent-purple text-[8px] mr-1"></i>Brush active
+          </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="flex-1 overflow-y-auto px-4 pb-4 pt-3">
+          <!-- Tool selector -->
+          <div class="flex gap-2 mb-3">
+            <button onclick="setInpaintTool('brush')" class="chip selected flex-1 justify-center text-xs" id="inpaintBrushBtn">
+              <i class="fas fa-paintbrush text-[10px]"></i>Brush
+            </button>
+            <button onclick="setInpaintTool('lasso')" class="chip flex-1 justify-center text-xs" id="inpaintLassoBtn">
+              <i class="fas fa-draw-polygon text-[10px]"></i>Lasso
+            </button>
+            <button onclick="clearInpaintMask()" class="chip flex-1 justify-center text-xs">
+              <i class="fas fa-eraser text-[10px]"></i>Clear
+            </button>
+          </div>
+
+          <!-- Brush size -->
+          <div class="mb-3">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[11px] text-txt-secondary font-medium">Brush Size</span>
+              <span id="inpaintBrushSizeVal" class="text-[11px] font-bold text-accent-purple">24px</span>
+            </div>
+            <input type="range" min="8" max="80" value="24" class="remix-slider w-full"
+              oninput="document.getElementById('inpaintBrushSizeVal').textContent=this.value+'px'; updateInpaintBrushSize(parseInt(this.value))">
+          </div>
+
+          <!-- What to replace -->
+          <div class="mb-3">
+            <label class="text-[11px] text-txt-secondary font-medium block mb-1.5">Replace selected region with...</label>
+            <textarea id="inpaintPromptInput" class="input-field text-sm resize-none" rows="2"
+              placeholder="e.g. A glowing sword, a window with a night cityscape, snow falling..."
+              style="padding:10px 12px;line-height:1.5"
+              oninput="state.inpaintPrompt=this.value"></textarea>
+          </div>
+
+          <!-- Quick suggestions -->
+          <div>
+            <p class="text-[10px] text-txt-tertiary font-semibold uppercase tracking-wider mb-2">Quick Replace</p>
+            <div class="flex flex-wrap gap-1.5">
+              ${['Remove element', 'Add light source', 'Add weather effect', 'Change sky', 'Add crowd', 'Enhance details'].map(s => `
+                <button onclick="document.getElementById('inpaintPromptInput').value='${s}';state.inpaintPrompt='${s}'"
+                  class="chip text-[10px]" style="padding:4px 10px">${s}</button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function setInpaintTool(tool) {
+  const brushBtn = document.getElementById('inpaintBrushBtn');
+  const lassoBtn = document.getElementById('inpaintLassoBtn');
+  if (brushBtn) brushBtn.className = `chip ${tool === 'brush' ? 'selected' : ''} flex-1 justify-center text-xs`;
+  if (lassoBtn) lassoBtn.className = `chip ${tool === 'lasso' ? 'selected' : ''} flex-1 justify-center text-xs`;
+  showToast(`${tool === 'brush' ? 'Brush' : 'Lasso'} tool active`, `fa-${tool === 'brush' ? 'paintbrush' : 'draw-polygon'}`);
+}
+
+function clearInpaintMask() {
+  const canvas = document.getElementById('inpaintCanvas');
+  if (canvas) {
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+  showToast('Mask cleared');
+}
+
+function updateInpaintBrushSize(size) { /* applies to canvas brush */ }
+
+function applyInpaint() {
+  if (!state.inpaintPrompt.trim()) {
+    showToast('Describe what to replace the selected region with!', 'fa-exclamation-triangle');
+    return;
+  }
+  closeInpaint();
+  showToast('Inpainting applied — generating now!', 'fa-wand-magic-sparkles');
+  // Real API call hooks here
+}
+
+// =====================================================
+// FEATURE: VARIATIONS GENERATOR
+// =====================================================
+
+function openVariations(panelId) {
+  state.variationsOpen = true;
+  state.variationsPanelId = panelId;
+  state.variationsMode = 'subtle';
+  state.variationsData = [];
+  state.variationsGenerating = false;
+  renderApp();
+  requestAnimationFrame(() => {
+    const el = document.getElementById('variationsOverlay');
+    if (el) el.classList.add('open');
+  });
+}
+
+function closeVariations() {
+  state.variationsOpen = false;
+  renderApp();
+}
+
+function renderVariations() {
+  if (!state.variationsOpen) return '';
+  const panel = panelData.find(p => p.id === state.variationsPanelId) || panelData[0];
+  return `
+    <div class="modal-overlay open" id="variationsOverlay" onclick="closeVariations()">
+      <div class="modal-content" onclick="event.stopPropagation()" style="max-height:88vh;overflow-y:auto">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-base font-bold"><i class="fas fa-layer-group mr-2 text-accent-purple"></i>Generate Variations</h3>
+          <button onclick="closeVariations()" class="text-txt-tertiary hover:text-txt-primary"><i class="fas fa-times"></i></button>
+        </div>
+
+        <!-- Source Panel -->
+        <div class="flex gap-3 mb-4 items-center">
+          <div class="rounded-xl overflow-hidden flex-shrink-0" style="width:60px;height:80px;border:1px solid var(--border-subtle)">
+            <img src="${panel.image}" class="w-full h-full object-cover">
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-xs font-semibold mb-1">Source Panel</p>
+            <p class="text-[11px] text-txt-tertiary line-clamp-2">${panel.prompt}</p>
+          </div>
+        </div>
+
+        <!-- Variation Mode -->
+        <div class="mb-4">
+          <p class="text-[11px] text-txt-secondary font-semibold uppercase tracking-wider mb-2">Variation Strength</p>
+          <div class="flex gap-2">
+            ${['subtle', 'moderate', 'strong'].map(m => `
+              <button onclick="state.variationsMode='${m}'; renderApp(); requestAnimationFrame(()=>{const el=document.getElementById('variationsOverlay');if(el)el.classList.add('open')})"
+                class="chip flex-1 justify-center capitalize ${state.variationsMode === m ? 'selected' : ''}">${m}</button>
+            `).join('')}
+          </div>
+          <p class="text-[10px] text-txt-tertiary mt-1.5">
+            ${state.variationsMode === 'subtle' ? 'Slight changes in lighting, expression, small details' : 
+              state.variationsMode === 'moderate' ? 'Noticeable differences in pose, angle, some elements changed' :
+              'Strong creative reinterpretation, same characters and scene'}
+          </p>
+        </div>
+
+        <!-- Number of variants -->
+        <div class="mb-4">
+          <p class="text-[11px] text-txt-secondary font-semibold uppercase tracking-wider mb-2">Number of Variants</p>
+          <div class="flex gap-2">
+            ${[2, 4, 6].map(n => `
+              <button onclick="state.variationsCount=${n}; renderApp(); requestAnimationFrame(()=>{const el=document.getElementById('variationsOverlay');if(el)el.classList.add('open')})"
+                class="chip flex-1 justify-center ${(state.variationsCount||4) === n ? 'selected' : ''}">${n}</button>
+            `).join('')}
+          </div>
+        </div>
+
+        ${state.variationsData.length > 0 ? `
+          <!-- Results -->
+          <div class="mb-4">
+            <p class="text-[11px] text-txt-secondary font-semibold uppercase tracking-wider mb-2">Generated Variations</p>
+            <div class="grid grid-cols-2 gap-2">
+              ${state.variationsData.map((v, i) => `
+                <div class="relative rounded-xl overflow-hidden cursor-pointer" 
+                  style="border:2px solid ${v.selected ? 'var(--accent-purple)' : 'transparent'};aspect-ratio:9/12"
+                  onclick="state.variationsData.forEach((x,j)=>x.selected=j===  ${i}); renderApp(); requestAnimationFrame(()=>{const el=document.getElementById('variationsOverlay');if(el)el.classList.add('open')})">
+                  <img src="${v.image}" class="w-full h-full object-cover">
+                  ${v.selected ? `<div class="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-accent-purple flex items-center justify-center"><i class="fas fa-check text-white" style="font-size:9px"></i></div>` : ''}
+                  <div class="absolute bottom-0 inset-x-0 p-2 bg-gradient-to-t from-black/80 to-transparent">
+                    <p class="text-[10px] text-white font-medium">Variant ${i + 1}</p>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          <button onclick="applySelectedVariation()" class="gradient-btn w-full py-3 rounded-xl text-white font-semibold text-sm relative z-10 mb-2">
+            <i class="fas fa-check mr-2"></i>Apply Selected
+          </button>
+          <button onclick="generateVariations()" class="gradient-btn-alt w-full py-2.5 rounded-xl font-medium text-sm" style="color:var(--accent-purple)">
+            <i class="fas fa-refresh mr-2"></i>Regenerate
+          </button>
+        ` : `
+          <button onclick="generateVariations()" class="gradient-btn w-full py-3 rounded-xl text-white font-semibold text-sm relative z-10 ${state.variationsGenerating ? 'generating' : ''}">
+            ${state.variationsGenerating ? '<i class="fas fa-spinner fa-spin mr-2"></i>Generating...' : '<i class="fas fa-layer-group mr-2"></i>Generate Variations'}
+          </button>
+        `}
+      </div>
+    </div>
+  `;
+}
+
+function generateVariations() {
+  state.variationsGenerating = true;
+  state.variationsData = [];
+  renderApp();
+  requestAnimationFrame(() => {
+    const el = document.getElementById('variationsOverlay');
+    if (el) el.classList.add('open');
+  });
+  
+  const imgs = [1, 2, 3, 4, 5, 6];
+  const count = state.variationsCount || 4;
+  setTimeout(() => {
+    state.variationsGenerating = false;
+    state.variationsData = Array.from({ length: count }, (_, i) => ({
+      image: `/static/img/panels/${imgs[i % imgs.length]}.jpg`,
+      selected: i === 0,
+    }));
+    renderApp();
+    requestAnimationFrame(() => {
+      const el = document.getElementById('variationsOverlay');
+      if (el) el.classList.add('open');
+    });
+    showToast(`${count} variations ready!`, 'fa-layer-group');
+  }, 2500);
+}
+
+function applySelectedVariation() {
+  const selected = state.variationsData.find(v => v.selected);
+  if (!selected) return;
+  const panel = panelData.find(p => p.id === state.variationsPanelId);
+  if (panel) panel.image = selected.image;
+  closeVariations();
+  showToast('Variation applied!', 'fa-check-circle');
+}
+
+// =====================================================
+// FEATURE: IMAGE ADJUSTMENTS (BRIGHTNESS/CONTRAST/SAT)
+// =====================================================
+
+function openAdjustments(panelId) {
+  state.adjustmentsOpen = true;
+  state.adjustmentsPanelId = panelId;
+  state.adjustBrightness = 100;
+  state.adjustContrast = 100;
+  state.adjustSaturation = 100;
+  state.adjustFlipH = false;
+  state.adjustFlipV = false;
+  state.adjustRotation = 0;
+  renderApp();
+  requestAnimationFrame(() => {
+    const el = document.getElementById('adjustmentsOverlay');
+    if (el) el.classList.add('open');
+  });
+}
+
+function closeAdjustments() {
+  state.adjustmentsOpen = false;
+  renderApp();
+}
+
+function updateAdjustPreview() {
+  const img = document.getElementById('adjustPreviewImg');
+  if (!img) return;
+  const flipH = state.adjustFlipH ? -1 : 1;
+  const flipV = state.adjustFlipV ? -1 : 1;
+  img.style.filter = `brightness(${state.adjustBrightness}%) contrast(${state.adjustContrast}%) saturate(${state.adjustSaturation}%)`;
+  img.style.transform = `scaleX(${flipH}) scaleY(${flipV}) rotate(${state.adjustRotation || 0}deg)`;
+}
+
+function renderAdjustments() {
+  if (!state.adjustmentsOpen) return '';
+  const panel = panelData.find(p => p.id === state.adjustmentsPanelId) || panelData[0];
+  return `
+    <div class="modal-overlay open" id="adjustmentsOverlay" onclick="closeAdjustments()">
+      <div onclick="event.stopPropagation()" style="width:100%;max-width:430px;max-height:95vh;display:flex;flex-direction:column;background:var(--bg-elevated);border-radius:20px;overflow:hidden">
+        <div class="page-header" style="padding:12px 16px;flex-shrink:0">
+          <button onclick="closeAdjustments()" class="header-btn" style="width:36px;height:36px"><i class="fas fa-times text-sm"></i></button>
+          <h3 class="text-base font-bold"><i class="fas fa-sliders-h mr-2 text-accent-cyan"></i>Adjustments</h3>
+          <button onclick="applyAdjustments()" class="text-xs font-semibold px-3 py-1.5 rounded-lg text-white" style="background:linear-gradient(135deg,#7C3AED,#4F46E5)">Apply</button>
+        </div>
+
+        <!-- Preview -->
+        <div class="flex-shrink-0 relative overflow-hidden" style="max-height:40vh">
+          <img id="adjustPreviewImg" src="${panel.image}" class="w-full block transition-all" alt="Preview"
+            style="filter:brightness(${state.adjustBrightness}%) contrast(${state.adjustContrast}%) saturate(${state.adjustSaturation}%);transform:scaleX(${state.adjustFlipH?-1:1}) scaleY(${state.adjustFlipV?-1:1}) rotate(${state.adjustRotation||0}deg)">
+        </div>
+
+        <!-- Controls -->
+        <div class="flex-1 overflow-y-auto px-4 pb-4 pt-3 space-y-4">
+          <!-- Transform Row -->
+          <div>
+            <p class="text-[11px] text-txt-secondary font-semibold uppercase tracking-wider mb-2">Transform</p>
+            <div class="flex gap-2">
+              <button onclick="state.adjustRotation=(state.adjustRotation||0)-90; updateAdjustPreview()" class="chip flex-1 justify-center text-xs">
+                <i class="fas fa-rotate-left text-[10px]"></i>Rotate L
+              </button>
+              <button onclick="state.adjustRotation=(state.adjustRotation||0)+90; updateAdjustPreview()" class="chip flex-1 justify-center text-xs">
+                <i class="fas fa-rotate-right text-[10px]"></i>Rotate R
+              </button>
+              <button onclick="state.adjustFlipH=!state.adjustFlipH; updateAdjustPreview()" class="chip flex-1 justify-center text-xs ${state.adjustFlipH?'selected':''}">
+                <i class="fas fa-arrows-alt-h text-[10px]"></i>Flip H
+              </button>
+              <button onclick="state.adjustFlipV=!state.adjustFlipV; updateAdjustPreview()" class="chip flex-1 justify-center text-xs ${state.adjustFlipV?'selected':''}">
+                <i class="fas fa-arrows-alt-v text-[10px]"></i>Flip V
+              </button>
+            </div>
+          </div>
+
+          ${[
+            { key: 'adjustBrightness', label: 'Brightness', icon: 'fa-sun', color: '#F59E0B' },
+            { key: 'adjustContrast', label: 'Contrast', icon: 'fa-circle-half-stroke', color: '#8B5CF6' },
+            { key: 'adjustSaturation', label: 'Saturation', icon: 'fa-droplet', color: '#06B6D4' },
+          ].map(ctrl => `
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <label class="text-xs font-medium flex items-center gap-1.5">
+                  <i class="fas ${ctrl.icon} text-[11px]" style="color:${ctrl.color}"></i>${ctrl.label}
+                </label>
+                <span id="${ctrl.key}Val" class="text-xs font-bold" style="color:${ctrl.color}">${state[ctrl.key]}%</span>
+              </div>
+              <input type="range" min="0" max="200" value="${state[ctrl.key]}" class="remix-slider w-full"
+                oninput="state.${ctrl.key}=parseInt(this.value); document.getElementById('${ctrl.key}Val').textContent=this.value+'%'; updateAdjustPreview()">
+              <div class="flex justify-between mt-0.5">
+                <span class="text-[9px] text-txt-tertiary">0%</span>
+                <button onclick="state.${ctrl.key}=100; document.getElementById('${ctrl.key}Val').textContent='100%'; updateAdjustPreview(); this.closest('.range-wrap') && (this.closest('.range-wrap').querySelector('input').value=100)" class="text-[9px] text-accent-purple hover:underline">Reset</button>
+                <span class="text-[9px] text-txt-tertiary">200%</span>
+              </div>
+            </div>
+          `).join('')}
+
+          <!-- Reset All -->
+          <button onclick="state.adjustBrightness=100;state.adjustContrast=100;state.adjustSaturation=100;state.adjustFlipH=false;state.adjustFlipV=false;state.adjustRotation=0; updateAdjustPreview(); renderApp(); requestAnimationFrame(()=>{const el=document.getElementById('adjustmentsOverlay');if(el)el.classList.add('open')})"
+            class="gradient-btn-alt w-full py-2.5 rounded-xl font-medium text-sm" style="color:var(--text-secondary)">
+            <i class="fas fa-undo mr-2"></i>Reset All
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function applyAdjustments() {
+  closeAdjustments();
+  showToast('Adjustments applied!', 'fa-check-circle');
+}
+
+// =====================================================
+// FEATURE: UPSCALING
+// =====================================================
+
+function openUpscale(panelId) {
+  state.upscaleOpen = true;
+  state.upscalePanelId = panelId;
+  state.upscaleLevel = '2x';
+  state.upscaleGenerating = false;
+  renderApp();
+  requestAnimationFrame(() => {
+    const el = document.getElementById('upscaleOverlay');
+    if (el) el.classList.add('open');
+  });
+}
+
+function closeUpscale() {
+  state.upscaleOpen = false;
+  renderApp();
+}
+
+function renderUpscale() {
+  if (!state.upscaleOpen) return '';
+  const panel = panelData.find(p => p.id === state.upscalePanelId) || panelData[0];
+  const levels = [
+    { id: '1.5x', label: '1.5×', desc: '~960px wide', badge: 'Light' },
+    { id: '2x', label: '2×', desc: '~1280px wide', badge: 'Standard' },
+    { id: '4x', label: '4×', desc: '~2560px wide', badge: '4K' },
+  ];
+  return `
+    <div class="modal-overlay open" id="upscaleOverlay" onclick="closeUpscale()">
+      <div class="modal-content" onclick="event.stopPropagation()">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-base font-bold"><i class="fas fa-expand-arrows-alt mr-2 text-accent-cyan"></i>Upscale Panel</h3>
+          <button onclick="closeUpscale()" class="text-txt-tertiary"><i class="fas fa-times"></i></button>
+        </div>
+
+        <!-- Preview -->
+        <div class="rounded-xl overflow-hidden mb-4" style="border:1px solid var(--border-subtle);max-height:180px;overflow:hidden">
+          <img src="${panel.image}" class="w-full object-cover" style="max-height:180px">
+        </div>
+
+        <!-- Level selector -->
+        <p class="text-[11px] text-txt-secondary font-semibold uppercase tracking-wider mb-2">Upscale Factor</p>
+        <div class="space-y-2 mb-4">
+          ${levels.map(l => `
+            <button onclick="state.upscaleLevel='${l.id}'; renderApp(); requestAnimationFrame(()=>{const el=document.getElementById('upscaleOverlay');if(el)el.classList.add('open')})"
+              class="w-full p-3 rounded-xl text-left flex items-center justify-between transition"
+              style="background:${state.upscaleLevel===l.id?'rgba(139,92,246,0.12)':'var(--bg-primary)'};border:1.5px solid ${state.upscaleLevel===l.id?'var(--accent-purple)':'rgba(255,255,255,0.05)'}">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-lg flex items-center justify-center font-bold text-sm" style="background:${state.upscaleLevel===l.id?'rgba(139,92,246,0.2)':'rgba(255,255,255,0.04)'}; color:${state.upscaleLevel===l.id?'var(--accent-purple)':'var(--text-secondary)'}">
+                  ${l.label}
+                </div>
+                <div>
+                  <p class="text-sm font-medium">${l.label} Upscale</p>
+                  <p class="text-xs text-txt-tertiary">${l.desc}</p>
+                </div>
+              </div>
+              <span class="text-[10px] px-2 py-0.5 rounded-full font-semibold" style="background:${state.upscaleLevel===l.id?'rgba(139,92,246,0.2)':'rgba(255,255,255,0.06)'};color:${state.upscaleLevel===l.id?'var(--accent-purple)':'var(--text-tertiary)'}">${l.badge}</span>
+            </button>
+          `).join('')}
+        </div>
+
+        <!-- Credits note -->
+        <div class="glass-card p-3 mb-4" style="border-color:rgba(139,92,246,0.15)">
+          <p class="text-[11px] text-txt-secondary"><i class="fas fa-bolt mr-1 text-accent-purple"></i>Costs 1 credit · Detail restoration + clarity boost included</p>
+        </div>
+
+        <button onclick="runUpscale()" class="gradient-btn w-full py-3 rounded-xl text-white font-semibold text-sm relative z-10 ${state.upscaleGenerating?'generating':''}">
+          ${state.upscaleGenerating ? '<i class="fas fa-spinner fa-spin mr-2"></i>Upscaling...' : `<i class="fas fa-expand-arrows-alt mr-2"></i>Upscale to ${state.upscaleLevel}`}
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function runUpscale() {
+  state.upscaleGenerating = true;
+  renderApp();
+  requestAnimationFrame(() => {
+    const el = document.getElementById('upscaleOverlay');
+    if (el) el.classList.add('open');
+  });
+  setTimeout(() => {
+    state.upscaleGenerating = false;
+    closeUpscale();
+    showToast(`Panel upscaled to ${state.upscaleLevel}!`, 'fa-expand-arrows-alt');
+    state.creditsUsed = Math.min(state.creditsUsed + 1, state.creditsTotal);
+  }, 2500);
+}
+
+// =====================================================
+// FEATURE: QUICK SKETCH MODE
+// =====================================================
+
+function openSketch() {
+  state.sketchOpen = true;
+  state.sketchAIStrength = 70;
+  state.sketchDrawing = false;
+  renderApp();
+  requestAnimationFrame(() => {
+    const el = document.getElementById('sketchOverlay');
+    if (el) {
+      el.classList.add('open');
+      initSketchCanvas();
+    }
+  });
+}
+
+function closeSketch() {
+  state.sketchOpen = false;
+  renderApp();
+}
+
+function initSketchCanvas() {
+  const canvas = document.getElementById('sketchCanvas');
+  if (!canvas) return;
+  canvas.width = canvas.offsetWidth;
+  canvas.height = canvas.offsetHeight;
+  const ctx = canvas.getContext('2d');
+  ctx.strokeStyle = '#A855F7';
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  
+  let drawing = false;
+  let lastX = 0, lastY = 0;
+  
+  const getPos = (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const touch = e.touches ? e.touches[0] : e;
+    return { x: touch.clientX - rect.left, y: touch.clientY - rect.top };
+  };
+  
+  canvas.addEventListener('mousedown', (e) => { drawing = true; const p = getPos(e); lastX = p.x; lastY = p.y; });
+  canvas.addEventListener('touchstart', (e) => { e.preventDefault(); drawing = true; const p = getPos(e); lastX = p.x; lastY = p.y; }, { passive: false });
+  
+  const draw = (e) => {
+    if (!drawing) return;
+    const p = getPos(e);
+    ctx.beginPath();
+    ctx.moveTo(lastX, lastY);
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+    lastX = p.x; lastY = p.y;
+  };
+  
+  canvas.addEventListener('mousemove', draw);
+  canvas.addEventListener('touchmove', (e) => { e.preventDefault(); draw(e); }, { passive: false });
+  canvas.addEventListener('mouseup', () => drawing = false);
+  canvas.addEventListener('touchend', () => drawing = false);
+}
+
+function clearSketchCanvas() {
+  const canvas = document.getElementById('sketchCanvas');
+  if (canvas) canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+  showToast('Canvas cleared');
+}
+
+function generateFromSketch() {
+  const promptEl = document.getElementById('sketchPromptInput');
+  const prompt = promptEl?.value?.trim() || '';
+  if (!prompt) { showToast('Add a description to guide the AI!', 'fa-exclamation-triangle'); return; }
+  closeSketch();
+  showToast('Generating from sketch...', 'fa-wand-magic-sparkles');
+}
+
+function renderSketch() {
+  if (!state.sketchOpen) return '';
+  return `
+    <div class="modal-overlay open" id="sketchOverlay" onclick="closeSketch()">
+      <div onclick="event.stopPropagation()" style="width:100%;max-width:430px;height:100%;max-height:95vh;display:flex;flex-direction:column;background:var(--bg-elevated);border-radius:20px;overflow:hidden">
+        <div class="page-header" style="padding:12px 16px;flex-shrink:0">
+          <button onclick="closeSketch()" class="header-btn" style="width:36px;height:36px"><i class="fas fa-times text-sm"></i></button>
+          <h3 class="text-base font-bold"><i class="fas fa-pencil mr-2 text-accent-purple"></i>Quick Sketch</h3>
+          <div class="flex gap-2">
+            <button onclick="clearSketchCanvas()" class="header-btn" style="width:36px;height:36px"><i class="fas fa-eraser text-sm text-txt-secondary"></i></button>
+          </div>
+        </div>
+
+        <!-- Sketch Area -->
+        <div class="flex-1 relative mx-4 rounded-xl overflow-hidden" style="background:#0F0F14;border:1px solid var(--border-subtle);min-height:0">
+          <canvas id="sketchCanvas" class="w-full h-full" style="cursor:crosshair;touch-action:none"></canvas>
+          <div class="absolute top-3 left-3 text-[10px] text-txt-tertiary pointer-events-none">Draw your composition...</div>
+          <!-- Color palette -->
+          <div class="absolute bottom-3 left-3 flex gap-1.5 pointer-events-none">
+            ${['#A855F7','#06B6D4','#F2F2F2','#EF4444','#10B981'].map(c => `
+              <div class="w-5 h-5 rounded-full pointer-events-all cursor-pointer" style="background:${c};border:2px solid rgba(255,255,255,0.2)"
+                onclick="event.stopPropagation();changeSketchColor('${c}')"></div>
+            `).join('')}
+          </div>
+          <div class="absolute bottom-3 right-3 pointer-events-none">
+            <button class="chip pointer-events-all text-[10px]" style="padding:4px 10px" onclick="event.stopPropagation();changeSketchStrokeWidth()">
+              <i class="fas fa-circle text-[8px]"></i>Size
+            </button>
+          </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="px-4 pt-3 pb-4 flex-shrink-0">
+          <!-- AI Strength -->
+          <div class="mb-3">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-semibold text-txt-secondary"><i class="fas fa-brain mr-1.5 text-accent-purple"></i>AI Strength</span>
+              <span id="sketchStrengthVal" class="text-xs font-bold text-accent-purple">${state.sketchAIStrength}%</span>
+            </div>
+            <input type="range" min="10" max="95" value="${state.sketchAIStrength}" class="remix-slider w-full"
+              oninput="state.sketchAIStrength=parseInt(this.value); document.getElementById('sketchStrengthVal').textContent=this.value+'%'">
+            <div class="flex justify-between mt-0.5">
+              <span class="text-[9px] text-txt-tertiary">Follow sketch closely</span>
+              <span class="text-[9px] text-txt-tertiary">AI takes over</span>
+            </div>
+          </div>
+
+          <!-- Prompt -->
+          <div class="mb-3">
+            <input type="text" id="sketchPromptInput" class="input-field text-sm" placeholder="Describe what you sketched..." style="padding:10px 14px">
+          </div>
+
+          <button onclick="generateFromSketch()" class="gradient-btn w-full py-3 rounded-xl text-white font-semibold text-sm relative z-10">
+            <i class="fas fa-wand-magic-sparkles mr-2"></i>Generate from Sketch
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function changeSketchColor(color) {
+  const canvas = document.getElementById('sketchCanvas');
+  if (canvas) canvas.getContext('2d').strokeStyle = color;
+}
+
+function changeSketchStrokeWidth() {
+  const canvas = document.getElementById('sketchCanvas');
+  if (canvas) {
+    const ctx = canvas.getContext('2d');
+    ctx.lineWidth = ctx.lineWidth === 3 ? 8 : ctx.lineWidth === 8 ? 16 : 3;
+    showToast(`Brush: ${ctx.lineWidth}px`);
+  }
+}
+
+// =====================================================
+// FEATURE: OUTPAINT (CANVAS EXPANSION)
+// =====================================================
+
+function openOutpaint(panelId) {
+  state.outpaintOpen = true;
+  state.outpaintPanelId = panelId;
+  state.outpaintDirection = null;
+  state.outpaintGenerating = false;
+  renderApp();
+  requestAnimationFrame(() => {
+    const el = document.getElementById('outpaintOverlay');
+    if (el) el.classList.add('open');
+  });
+}
+
+function closeOutpaint() {
+  state.outpaintOpen = false;
+  renderApp();
+}
+
+function renderOutpaint() {
+  if (!state.outpaintOpen) return '';
+  const panel = panelData.find(p => p.id === state.outpaintPanelId) || panelData[0];
+  return `
+    <div class="modal-overlay open" id="outpaintOverlay" onclick="closeOutpaint()">
+      <div class="modal-content" onclick="event.stopPropagation()">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-base font-bold"><i class="fas fa-expand mr-2 text-accent-cyan"></i>Expand Canvas</h3>
+          <button onclick="closeOutpaint()" class="text-txt-tertiary"><i class="fas fa-times"></i></button>
+        </div>
+
+        <!-- Preview with direction buttons -->
+        <div class="relative mx-auto mb-4" style="width:180px">
+          <!-- Up -->
+          <div class="flex justify-center mb-1">
+            <button onclick="state.outpaintDirection='up'; renderApp(); requestAnimationFrame(()=>{const el=document.getElementById('outpaintOverlay');if(el)el.classList.add('open')})"
+              class="w-10 h-10 rounded-xl flex items-center justify-center transition"
+              style="background:${state.outpaintDirection==='up'?'rgba(139,92,246,0.3)':'rgba(255,255,255,0.06)'};border:1.5px solid ${state.outpaintDirection==='up'?'var(--accent-purple)':'rgba(255,255,255,0.08)'}">
+              <i class="fas fa-arrow-up text-sm ${state.outpaintDirection==='up'?'text-accent-purple':'text-txt-tertiary'}"></i>
+            </button>
+          </div>
+          <!-- Row: Left + Image + Right -->
+          <div class="flex items-center gap-1">
+            <button onclick="state.outpaintDirection='left'; renderApp(); requestAnimationFrame(()=>{const el=document.getElementById('outpaintOverlay');if(el)el.classList.add('open')})"
+              class="w-10 h-10 rounded-xl flex items-center justify-center transition flex-shrink-0"
+              style="background:${state.outpaintDirection==='left'?'rgba(139,92,246,0.3)':'rgba(255,255,255,0.06)'};border:1.5px solid ${state.outpaintDirection==='left'?'var(--accent-purple)':'rgba(255,255,255,0.08)'}">
+              <i class="fas fa-arrow-left text-sm ${state.outpaintDirection==='left'?'text-accent-purple':'text-txt-tertiary'}"></i>
+            </button>
+            <div class="flex-1 rounded-xl overflow-hidden" style="border:1px solid var(--border-subtle);aspect-ratio:3/4">
+              <img src="${panel.image}" class="w-full h-full object-cover">
+            </div>
+            <button onclick="state.outpaintDirection='right'; renderApp(); requestAnimationFrame(()=>{const el=document.getElementById('outpaintOverlay');if(el)el.classList.add('open')})"
+              class="w-10 h-10 rounded-xl flex items-center justify-center transition flex-shrink-0"
+              style="background:${state.outpaintDirection==='right'?'rgba(139,92,246,0.3)':'rgba(255,255,255,0.06)'};border:1.5px solid ${state.outpaintDirection==='right'?'var(--accent-purple)':'rgba(255,255,255,0.08)'}">
+              <i class="fas fa-arrow-right text-sm ${state.outpaintDirection==='right'?'text-accent-purple':'text-txt-tertiary'}"></i>
+            </button>
+          </div>
+          <!-- Down -->
+          <div class="flex justify-center mt-1">
+            <button onclick="state.outpaintDirection='down'; renderApp(); requestAnimationFrame(()=>{const el=document.getElementById('outpaintOverlay');if(el)el.classList.add('open')})"
+              class="w-10 h-10 rounded-xl flex items-center justify-center transition"
+              style="background:${state.outpaintDirection==='down'?'rgba(139,92,246,0.3)':'rgba(255,255,255,0.06)'};border:1.5px solid ${state.outpaintDirection==='down'?'var(--accent-purple)':'rgba(255,255,255,0.08)'}">
+              <i class="fas fa-arrow-down text-sm ${state.outpaintDirection==='down'?'text-accent-purple':'text-txt-tertiary'}"></i>
+            </button>
+          </div>
+        </div>
+
+        <p class="text-[11px] text-txt-secondary text-center mb-4">
+          ${state.outpaintDirection ? `Expanding canvas <strong class="text-accent-purple">${state.outpaintDirection}</strong>` : 'Select a direction to expand the canvas'}
+        </p>
+
+        <!-- Expand amount -->
+        <div class="mb-4">
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-medium text-txt-secondary">Expand Amount</label>
+            <span id="outpaintAmtVal" class="text-xs font-bold text-accent-cyan">25%</span>
+          </div>
+          <input type="range" min="10" max="75" value="25" class="remix-slider w-full"
+            oninput="document.getElementById('outpaintAmtVal').textContent=this.value+'%'">
+        </div>
+
+        <!-- Prompt hint -->
+        <div class="mb-4">
+          <input type="text" id="outpaintPrompt" class="input-field text-sm" placeholder="What's in the expanded area? (optional)" style="padding:10px 14px">
+        </div>
+
+        <button onclick="runOutpaint()" class="gradient-btn w-full py-3 rounded-xl text-white font-semibold text-sm relative z-10 ${state.outpaintGenerating?'generating':''}"
+          ${!state.outpaintDirection ? 'disabled style="opacity:0.5;cursor:not-allowed"' : ''}>
+          ${state.outpaintGenerating ? '<i class="fas fa-spinner fa-spin mr-2"></i>Expanding...' : '<i class="fas fa-expand mr-2"></i>Expand Canvas'}
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function runOutpaint() {
+  if (!state.outpaintDirection) { showToast('Select a direction first!', 'fa-exclamation-triangle'); return; }
+  state.outpaintGenerating = true;
+  renderApp();
+  requestAnimationFrame(() => { const el = document.getElementById('outpaintOverlay'); if (el) el.classList.add('open'); });
+  setTimeout(() => {
+    state.outpaintGenerating = false;
+    closeOutpaint();
+    showToast(`Canvas expanded ${state.outpaintDirection}!`, 'fa-expand');
+  }, 2500);
+}
+
+// =====================================================
+// FEATURE: SCENE MANAGER
+// =====================================================
+
+function openSceneManager() {
+  state.sceneManagerOpen = true;
+  state.sceneForm = { name: '', description: '', generating: false, imageReady: false };
+  renderApp();
+  requestAnimationFrame(() => {
+    const el = document.getElementById('sceneManagerOverlay');
+    if (el) el.classList.add('open');
+  });
+}
+
+function closeSceneManager() {
+  state.sceneManagerOpen = false;
+  renderApp();
+}
+
+function renderSceneManager() {
+  if (!state.sceneManagerOpen) return '';
+  return `
+    <div class="modal-overlay open" id="sceneManagerOverlay" onclick="closeSceneManager()">
+      <div onclick="event.stopPropagation()" style="width:100%;max-width:430px;max-height:92vh;display:flex;flex-direction:column;background:var(--bg-elevated);border-radius:20px;overflow:hidden">
+        <div class="page-header" style="padding:12px 16px;flex-shrink:0">
+          <button onclick="closeSceneManager()" class="header-btn" style="width:36px;height:36px"><i class="fas fa-times text-sm"></i></button>
+          <h3 class="text-base font-bold"><i class="fas fa-mountain-sun mr-2 text-accent-cyan"></i>Scene Manager</h3>
+          <div style="width:36px"></div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto px-4 pb-4">
+          <!-- Scene List -->
+          <p class="text-[11px] text-txt-secondary font-semibold uppercase tracking-wider mb-3">Saved Scenes</p>
+          <div class="space-y-3 mb-5">
+            ${scenesData.map(s => `
+              <div class="glass-card p-3 flex gap-3 items-center">
+                <div class="rounded-lg overflow-hidden flex-shrink-0" style="width:52px;height:64px;border:1px solid var(--border-subtle)">
+                  <img src="${s.image}" class="w-full h-full object-cover">
+                </div>
+                <div class="flex-1 min-w-0">
+                  <p class="text-sm font-semibold">${s.name}</p>
+                  <p class="text-[11px] text-txt-tertiary mt-0.5 line-clamp-2">${s.description}</p>
+                </div>
+                <div class="flex flex-col gap-1.5 flex-shrink-0">
+                  <button onclick="injectScene('${s.id}')" class="text-[10px] px-2.5 py-1.5 rounded-lg font-semibold text-white" style="background:linear-gradient(135deg,#7C3AED,#4F46E5)">
+                    <i class="fas fa-plus text-[9px] mr-0.5"></i>Use
+                  </button>
+                  <button onclick="deleteScene(${s.id})" class="text-[10px] px-2.5 py-1.5 rounded-lg text-txt-tertiary hover:text-red-400 transition" style="background:rgba(255,255,255,0.05)">
+                    <i class="fas fa-trash text-[9px]"></i>
+                  </button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Add New Scene -->
+          <div class="mb-2 flex items-center gap-2">
+            <div class="flex-1 h-px" style="background:var(--glass-border)"></div>
+            <p class="text-[11px] text-txt-secondary font-semibold uppercase tracking-wider">Add New Scene</p>
+            <div class="flex-1 h-px" style="background:var(--glass-border)"></div>
+          </div>
+          <div class="space-y-3">
+            <div>
+              <label class="text-xs text-txt-secondary font-medium mb-1.5 block">Scene Name</label>
+              <input type="text" id="sceneNameInput" class="input-field text-sm" placeholder="e.g. Rooftop at Midnight" style="padding:10px 14px"
+                oninput="state.sceneForm.name=this.value">
+            </div>
+            <div>
+              <label class="text-xs text-txt-secondary font-medium mb-1.5 block">Description</label>
+              <textarea id="sceneDescInput" class="input-field text-sm resize-none" rows="2"
+                placeholder="Describe the environment for the AI to use..."
+                style="padding:10px 14px;line-height:1.5"
+                oninput="state.sceneForm.description=this.value"></textarea>
+            </div>
+            <button onclick="addScene()" class="gradient-btn w-full py-3 rounded-xl text-white font-semibold text-sm relative z-10">
+              <i class="fas fa-plus mr-2"></i>Add Scene
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function injectScene(sceneId) {
+  const scene = scenesData.find(s => s.id == sceneId);
+  if (!scene) return;
+  const promptInput = document.getElementById('promptInput');
+  if (promptInput) {
+    const current = promptInput.value;
+    promptInput.value = current ? `${current}, ${scene.description}` : scene.description;
+  }
+  closeSceneManager();
+  showToast(`Scene "${scene.name}" injected into prompt!`, 'fa-mountain-sun');
+}
+
+function deleteScene(id) {
+  const idx = scenesData.findIndex(s => s.id === id);
+  if (idx > -1) {
+    const name = scenesData[idx].name;
+    scenesData.splice(idx, 1);
+    renderApp();
+    requestAnimationFrame(() => {
+      const el = document.getElementById('sceneManagerOverlay');
+      if (el) el.classList.add('open');
+    });
+    showToast(`"${name}" removed`, 'fa-trash');
+  }
+}
+
+function addScene() {
+  const name = document.getElementById('sceneNameInput')?.value?.trim() || state.sceneForm.name.trim();
+  const desc = document.getElementById('sceneDescInput')?.value?.trim() || state.sceneForm.description.trim();
+  if (!name) { showToast('Give the scene a name!', 'fa-exclamation-triangle'); return; }
+  if (!desc) { showToast('Describe the environment!', 'fa-exclamation-triangle'); return; }
+  scenesData.push({ id: Date.now(), name, description: desc, image: `/static/img/panels/${Math.ceil(Math.random()*6)}.jpg` });
+  showToast(`"${name}" added to scenes!`, 'fa-mountain-sun');
+  state.sceneForm = { name: '', description: '', generating: false, imageReady: false };
+  renderApp();
+  requestAnimationFrame(() => {
+    const el = document.getElementById('sceneManagerOverlay');
+    if (el) el.classList.add('open');
+  });
+}
+
+// =====================================================
+// FEATURE: MODEL SELECTOR UI
+// =====================================================
+
+function openModelSelector() {
+  state.modelSelectorOpen = !state.modelSelectorOpen;
+  const el = document.getElementById('modelSelectorSheet');
+  if (el) {
+    el.style.display = state.modelSelectorOpen ? 'block' : 'none';
+  } else {
+    renderApp();
+    requestAnimationFrame(() => {
+      const overlay = document.getElementById('modelSelectorOverlay');
+      if (overlay) overlay.classList.add('open');
+    });
+  }
+}
+
+function closeModelSelector() {
+  state.modelSelectorOpen = false;
+  renderApp();
+}
+
+function selectModel(modelId) {
+  state.selectedModel = modelId;
+  closeModelSelector();
+  const model = aiModels.find(m => m.id === modelId);
+  if (model) showToast(`Model: ${model.name}`, 'fa-microchip');
+}
+
+function renderModelSelector() {
+  if (!state.modelSelectorOpen) return '';
+  return `
+    <div class="modal-overlay open" id="modelSelectorOverlay" onclick="closeModelSelector()">
+      <div class="modal-content" onclick="event.stopPropagation()">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-base font-bold"><i class="fas fa-microchip mr-2 text-accent-purple"></i>AI Model</h3>
+          <button onclick="closeModelSelector()" class="text-txt-tertiary"><i class="fas fa-times"></i></button>
+        </div>
+
+        <div class="space-y-2 mb-4">
+          ${aiModels.map(m => `
+            <button onclick="selectModel('${m.id}')"
+              class="w-full p-4 rounded-xl text-left flex items-center gap-3 transition"
+              style="background:${state.selectedModel===m.id?'rgba(139,92,246,0.12)':'var(--bg-primary)'};border:1.5px solid ${state.selectedModel===m.id?'var(--accent-purple)':'rgba(255,255,255,0.05)'}">
+              <div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style="background:${m.color}18">
+                <i class="fas fa-microchip" style="color:${m.color}"></i>
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-2">
+                  <p class="text-sm font-semibold">${m.name}</p>
+                  <span class="text-[10px] px-1.5 py-0.5 rounded-full font-semibold" style="background:${m.color}20;color:${m.color}">${m.badge}</span>
+                </div>
+                <p class="text-xs text-txt-tertiary mt-0.5">${m.desc}</p>
+              </div>
+              ${state.selectedModel === m.id ? `<i class="fas fa-check-circle text-accent-purple flex-shrink-0"></i>` : ''}
+            </button>
+          `).join('')}
+        </div>
+
+        <!-- Style Presets -->
+        <p class="text-[11px] text-txt-secondary font-semibold uppercase tracking-wider mb-3">Art Style</p>
+        <div class="flex gap-2 mb-4">
+          ${stylePresets.map(sp => `
+            <button onclick="state.selectedStyle='${sp.id}'; renderApp(); requestAnimationFrame(()=>{const el=document.getElementById('modelSelectorOverlay');if(el)el.classList.add('open')})"
+              class="chip flex-1 flex-col items-center gap-1 py-3 ${state.selectedStyle===sp.id?'selected':''}">
+              <i class="fas ${sp.icon} text-sm"></i>
+              <span class="text-[10px]">${sp.name}</span>
+            </button>
+          `).join('')}
+        </div>
+
+        <!-- Aspect Ratio -->
+        <p class="text-[11px] text-txt-secondary font-semibold uppercase tracking-wider mb-3">Aspect Ratio</p>
+        <div class="flex gap-2 mb-4">
+          ${aspectRatios.map(ar => `
+            <button onclick="state.selectedAspectRatio='${ar.id}'; renderApp(); requestAnimationFrame(()=>{const el=document.getElementById('modelSelectorOverlay');if(el)el.classList.add('open')})"
+              class="chip flex-1 flex-col items-center gap-1 py-2.5 ${state.selectedAspectRatio===ar.id?'selected':''}">
+              <i class="fas ${ar.icon} text-sm"></i>
+              <span class="text-[10px]">${ar.label}</span>
+            </button>
+          `).join('')}
+        </div>
+
+        <button onclick="closeModelSelector()" class="gradient-btn w-full py-3 rounded-xl text-white font-semibold text-sm relative z-10">
+          <i class="fas fa-check mr-2"></i>Apply Settings
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+// =====================================================
+// FEATURE: ENHANCE MY PROMPT
+// =====================================================
+
+function enhancePrompt() {
+  const promptInput = document.getElementById('promptInput');
+  const raw = promptInput?.value?.trim() || '';
+  if (!raw) { showToast('Type a prompt first!', 'fa-exclamation-triangle'); return; }
+
+  const overlay = document.createElement('div');
+  overlay.style.cssText = 'position:fixed;inset:0;z-index:200;background:rgba(11,11,13,0.92);display:flex;align-items:center;justify-content:center;padding:24px;opacity:0;transition:opacity 0.3s ease';
+  overlay.innerHTML = `
+    <div style="width:100%;max-width:360px;text-align:center">
+      <div class="w-16 h-16 rounded-2xl generating flex items-center justify-center mx-auto mb-4" style="background:rgba(139,92,246,0.15)">
+        <i class="fas fa-wand-magic-sparkles text-accent-purple text-2xl fa-spin"></i>
+      </div>
+      <p class="text-lg font-bold mb-1">Enhancing Prompt</p>
+      <p class="text-sm text-txt-tertiary">Adding composition, mood & style guidance...</p>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  requestAnimationFrame(() => overlay.style.opacity = '1');
+
+  const enhancements = [
+    ', dynamic perspective, Korean manhwa style, naturally proportioned eyes',
+    ', dramatic lighting, semi-realistic linework, soft cel-shading',
+    ', detailed environment, cinematic panel framing, clean composition',
+  ];
+  const enhanced = raw + enhancements[Math.floor(Math.random() * enhancements.length)];
+
+  setTimeout(() => {
+    overlay.style.opacity = '0';
+    setTimeout(() => {
+      overlay.remove();
+      if (promptInput) promptInput.value = enhanced;
+      showToast('Prompt enhanced!', 'fa-wand-magic-sparkles');
+    }, 300);
+  }, 1800);
+}
+
+// =====================================================
+// FEATURE: PROMPT HISTORY PANEL
+// =====================================================
+
+function openPromptHistory(panelId) {
+  state.promptHistoryOpen = true;
+  state.promptHistoryPanelId = panelId;
+  renderApp();
+  requestAnimationFrame(() => {
+    const el = document.getElementById('promptHistoryOverlay');
+    if (el) el.classList.add('open');
+  });
+}
+
+function closePromptHistory() {
+  state.promptHistoryOpen = false;
+  renderApp();
+}
+
+function renderPromptHistory() {
+  if (!state.promptHistoryOpen) return '';
+  const panelHistory = promptHistory.filter(h => h.panelId === state.promptHistoryPanelId);
+  return `
+    <div class="modal-overlay open" id="promptHistoryOverlay" onclick="closePromptHistory()">
+      <div class="modal-content" onclick="event.stopPropagation()" style="max-height:85vh;overflow-y:auto">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-base font-bold"><i class="fas fa-history mr-2 text-accent-cyan"></i>Prompt History</h3>
+          <button onclick="closePromptHistory()" class="text-txt-tertiary"><i class="fas fa-times"></i></button>
+        </div>
+
+        ${panelHistory.length > 0 ? panelHistory.map((h, i) => `
+          <div class="glass-card p-4 mb-3">
+            <div class="flex items-start justify-between gap-2 mb-2">
+              <span class="text-[10px] px-2 py-0.5 rounded-full font-semibold" style="background:rgba(139,92,246,0.15);color:var(--accent-purple)">
+                Gen ${panelHistory.length - i}
+              </span>
+              <span class="text-[10px] text-txt-tertiary">${h.timestamp}</span>
+            </div>
+            <div class="mb-2">
+              <p class="text-[10px] text-txt-tertiary font-semibold uppercase tracking-wider mb-1">Original</p>
+              <p class="text-xs text-txt-secondary">${h.prompt}</p>
+            </div>
+            ${h.enhanced ? `
+              <div class="mb-2 pt-2" style="border-top:1px solid var(--glass-border)">
+                <p class="text-[10px] text-accent-purple font-semibold uppercase tracking-wider mb-1"><i class="fas fa-wand-magic-sparkles text-[8px] mr-1"></i>Enhanced</p>
+                <p class="text-xs text-txt-secondary">${h.enhanced}</p>
+              </div>
+            ` : ''}
+            <button onclick="reusePrompt('${h.prompt.replace(/'/g, "\\'")}'); closePromptHistory()" 
+              class="text-xs text-accent-cyan font-medium mt-2 hover:underline">
+              <i class="fas fa-redo text-[10px] mr-1"></i>Reuse this prompt
+            </button>
+          </div>
+        `).join('') : `
+          <div class="empty-state py-10">
+            <div class="empty-state-icon"><i class="fas fa-history text-3xl"></i></div>
+            <p class="text-sm font-medium text-txt-secondary">No history yet</p>
+            <p class="text-xs text-txt-tertiary mt-1">Generate some panels to see history here</p>
+          </div>
+        `}
+      </div>
+    </div>
+  `;
+}
+
+function reusePrompt(prompt) {
+  const promptInput = document.getElementById('promptInput');
+  if (promptInput) promptInput.value = prompt;
+  showToast('Prompt loaded!', 'fa-redo');
+}
+
+// =====================================================
+// FEATURE: PANEL GRID FILMSTRIP VIEW
+// =====================================================
+
+function openGridView() {
+  state.gridViewOpen = true;
+  renderApp();
+  requestAnimationFrame(() => {
+    const el = document.getElementById('gridViewOverlay');
+    if (el) el.classList.add('open');
+  });
+}
+
+function closeGridView() {
+  state.gridViewOpen = false;
+  renderApp();
+}
+
+function renderGridView() {
+  if (!state.gridViewOpen) return '';
+  return `
+    <div class="modal-overlay open" id="gridViewOverlay" onclick="closeGridView()">
+      <div onclick="event.stopPropagation()" style="width:100%;max-width:430px;max-height:95vh;display:flex;flex-direction:column;background:var(--bg-elevated);border-radius:20px;overflow:hidden">
+        <div class="page-header" style="padding:12px 16px;flex-shrink:0">
+          <button onclick="closeGridView()" class="header-btn" style="width:36px;height:36px"><i class="fas fa-times text-sm"></i></button>
+          <h3 class="text-base font-bold"><i class="fas fa-th mr-2 text-accent-purple"></i>All Panels</h3>
+          <button onclick="showToast('Reorder by drag coming soon!')" class="text-xs text-accent-purple font-medium">Reorder</button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto px-3 pb-4">
+          <div class="grid grid-cols-3 gap-2">
+            ${panelData.map((panel, i) => `
+              <div class="relative rounded-xl overflow-hidden cursor-pointer group"
+                style="aspect-ratio:9/12;border:2px solid ${state.selectedPanel === i+1 ? 'var(--accent-purple)' : 'transparent'}"
+                onclick="selectPanel(${i+1}); closeGridView()">
+                <img src="${panel.image}" class="w-full h-full object-cover">
+                <!-- Overlay on hover -->
+                <div class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-all flex flex-col items-center justify-center gap-2">
+                  <p class="text-white font-bold text-lg">${i+1}</p>
+                  <div class="flex gap-1.5">
+                    <button onclick="event.stopPropagation(); openPanelEditor(${panel.id}); closeGridView()" class="text-white text-[10px] px-2 py-1 rounded-lg" style="background:rgba(139,92,246,0.8)">
+                      <i class="fas fa-pen text-[9px]"></i>
+                    </button>
+                    <button onclick="event.stopPropagation(); duplicatePanel(${i})" class="text-white text-[10px] px-2 py-1 rounded-lg" style="background:rgba(255,255,255,0.15)">
+                      <i class="fas fa-copy text-[9px]"></i>
+                    </button>
+                    <button onclick="event.stopPropagation(); deletePanel(${i})" class="text-white text-[10px] px-2 py-1 rounded-lg" style="background:rgba(239,68,68,0.6)">
+                      <i class="fas fa-trash text-[9px]"></i>
+                    </button>
+                  </div>
+                </div>
+                <!-- Panel number badge -->
+                <div class="absolute top-1.5 left-1.5 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold text-white" style="background:rgba(0,0,0,0.6)">
+                  ${i+1}
+                </div>
+                <!-- Bubble count if has bubbles -->
+                ${panel.bubbles.length > 0 ? `
+                  <div class="absolute bottom-1.5 right-1.5 text-[9px] px-1.5 py-0.5 rounded-full font-medium text-white" style="background:rgba(139,92,246,0.8)">
+                    <i class="fas fa-comment text-[8px] mr-0.5"></i>${panel.bubbles.length}
+                  </div>
+                ` : ''}
+              </div>
+            `).join('')}
+            <!-- Add new panel card -->
+            <div class="rounded-xl border-2 border-dashed flex flex-col items-center justify-center cursor-pointer hover:border-accent-purple/40 transition"
+              style="aspect-ratio:9/12;border-color:var(--border-subtle)"
+              onclick="addNewPanel(); closeGridView()">
+              <i class="fas fa-plus text-txt-tertiary text-xl mb-1"></i>
+              <p class="text-[10px] text-txt-tertiary">Add Panel</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function duplicatePanel(idx) {
+  if (panelData.length >= 28) { showToast('Max 28 panels!', 'fa-exclamation-triangle'); return; }
+  const copy = JSON.parse(JSON.stringify(panelData[idx]));
+  copy.id = Date.now();
+  panelData.splice(idx + 1, 0, copy);
+  renderApp();
+  requestAnimationFrame(() => {
+    const el = document.getElementById('gridViewOverlay');
+    if (el) el.classList.add('open');
+  });
+  showToast('Panel duplicated!', 'fa-copy');
+}
+
+function deletePanel(idx) {
+  if (panelData.length <= 1) { showToast('Need at least 1 panel!', 'fa-exclamation-triangle'); return; }
+  panelData.splice(idx, 1);
+  if (state.selectedPanel > panelData.length) state.selectedPanel = panelData.length;
+  renderApp();
+  requestAnimationFrame(() => {
+    const el = document.getElementById('gridViewOverlay');
+    if (el) el.classList.add('open');
+  });
+  showToast('Panel removed', 'fa-trash');
+}
+
+// =====================================================
+// FEATURE: IMPORT PANEL FROM IMAGE
+// =====================================================
+
+function openImportPanel() {
+  state.importPanelOpen = true;
+  state.importPanelPreview = null;
+  renderApp();
+  requestAnimationFrame(() => {
+    const el = document.getElementById('importPanelOverlay');
+    if (el) el.classList.add('open');
+  });
+}
+
+function closeImportPanel() {
+  state.importPanelOpen = false;
+  renderApp();
+}
+
+function renderImportPanel() {
+  if (!state.importPanelOpen) return '';
+  return `
+    <div class="modal-overlay open" id="importPanelOverlay" onclick="closeImportPanel()">
+      <div class="modal-content" onclick="event.stopPropagation()" style="max-height:85vh;overflow-y:auto">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-base font-bold"><i class="fas fa-file-import mr-2 text-accent-cyan"></i>Import Panel</h3>
+          <button onclick="closeImportPanel()" class="text-txt-tertiary"><i class="fas fa-times"></i></button>
+        </div>
+
+        <!-- Drop zone -->
+        <div id="importDropZone"
+          class="rounded-xl border-2 border-dashed flex flex-col items-center justify-center gap-3 py-8 cursor-pointer transition-all mb-4"
+          style="border-color:var(--border-subtle);background:var(--bg-primary);min-height:160px"
+          onclick="document.getElementById('importFileInput').click()"
+          ondragover="event.preventDefault();this.style.borderColor='var(--accent-cyan)'"
+          ondragleave="this.style.borderColor='var(--border-subtle)'"
+          ondrop="event.preventDefault();this.style.borderColor='var(--border-subtle)';handleImportDrop(event)">
+          ${state.importPanelPreview ? `
+            <div class="relative w-full max-h-64 overflow-hidden rounded-lg mx-auto" style="max-width:200px">
+              <img src="${state.importPanelPreview}" class="w-full block rounded-lg" alt="Preview">
+            </div>
+          ` : `
+            <div class="w-14 h-14 rounded-2xl flex items-center justify-center" style="background:rgba(6,182,212,0.1)">
+              <i class="fas fa-image text-2xl text-accent-cyan"></i>
+            </div>
+            <div class="text-center px-4">
+              <p class="text-sm font-medium">Drop your panel image here</p>
+              <p class="text-xs text-txt-tertiary mt-1">Works great with Midjourney exports, screenshots, hand-drawn scans</p>
+            </div>
+          `}
+        </div>
+        <input type="file" id="importFileInput" accept="image/*" class="hidden" onchange="handleImportFileSelect(event)">
+
+        ${state.importPanelPreview ? `
+          <button onclick="confirmImportPanel()" class="gradient-btn w-full py-3 rounded-xl text-white font-semibold text-sm relative z-10 mb-2">
+            <i class="fas fa-plus mr-2"></i>Add to Episode
+          </button>
+          <button onclick="state.importPanelPreview=null; renderApp(); requestAnimationFrame(()=>{const el=document.getElementById('importPanelOverlay');if(el)el.classList.add('open')})"
+            class="gradient-btn-alt w-full py-2.5 rounded-xl font-medium text-sm" style="color:var(--text-secondary)">
+            <i class="fas fa-redo mr-2"></i>Choose Different
+          </button>
+        ` : ''}
+      </div>
+    </div>
+  `;
+}
+
+function handleImportFileSelect(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  state.importPanelPreview = URL.createObjectURL(file);
+  renderApp();
+  requestAnimationFrame(() => {
+    const el = document.getElementById('importPanelOverlay');
+    if (el) el.classList.add('open');
+  });
+}
+
+function handleImportDrop(event) {
+  const file = event.dataTransfer.files[0];
+  if (!file || !file.type.startsWith('image/')) return;
+  state.importPanelPreview = URL.createObjectURL(file);
+  renderApp();
+  requestAnimationFrame(() => {
+    const el = document.getElementById('importPanelOverlay');
+    if (el) el.classList.add('open');
+  });
+}
+
+function confirmImportPanel() {
+  if (panelData.length >= 28) { showToast('Max 28 panels!', 'fa-exclamation-triangle'); return; }
+  panelData.push({
+    id: Date.now(),
+    image: state.importPanelPreview,
+    prompt: 'Imported panel',
+    bubbles: [],
+  });
+  closeImportPanel();
+  showToast('Panel imported into episode!', 'fa-check-circle');
+}
+
+// =====================================================
+// FEATURE: ADVANCED EXPORT UI
+// =====================================================
+
+function openExport() {
+  state.exportOpen = true;
+  state.exportFormat = 'png';
+  state.exportQuality = '2k';
+  state.exportGenerating = false;
+  renderApp();
+  requestAnimationFrame(() => {
+    const el = document.getElementById('exportOverlay');
+    if (el) el.classList.add('open');
+  });
+}
+
+function closeExport() {
+  state.exportOpen = false;
+  renderApp();
+}
+
+function renderExport() {
+  if (!state.exportOpen) return '';
+  const formats = [
+    { id: 'png', icon: 'fa-image', label: 'PNG Images', desc: 'Individual high-res panel files', color: '#10B981' },
+    { id: 'strip', icon: 'fa-arrows-alt-v', label: 'Webtoon Strip', desc: 'All panels as one vertical image', color: '#2563EB' },
+    { id: 'pdf', icon: 'fa-file-pdf', label: 'PDF Comic', desc: 'Print-ready with panel gutters', color: '#EF4444' },
+  ];
+  const qualities = ['1k', '2k', '4k'];
+  return `
+    <div class="modal-overlay open" id="exportOverlay" onclick="closeExport()">
+      <div onclick="event.stopPropagation()" style="width:100%;max-width:430px;max-height:90vh;display:flex;flex-direction:column;background:var(--bg-elevated);border-radius:20px;overflow:hidden">
+        <div class="page-header" style="padding:12px 16px;flex-shrink:0">
+          <button onclick="closeExport()" class="header-btn" style="width:36px;height:36px"><i class="fas fa-times text-sm"></i></button>
+          <h3 class="text-base font-bold"><i class="fas fa-download mr-2 text-accent-cyan"></i>Export Episode</h3>
+          <div style="width:36px"></div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto px-4 pb-4">
+          <!-- Panel preview strip -->
+          <div class="mb-4">
+            <p class="text-[11px] text-txt-secondary font-semibold uppercase tracking-wider mb-2">Episode Preview</p>
+            <div class="flex gap-2 overflow-x-auto pb-1">
+              ${panelData.map((p, i) => `
+                <div class="flex-shrink-0 rounded-lg overflow-hidden" style="width:48px;height:64px;border:1px solid var(--border-subtle)">
+                  <img src="${p.image}" class="w-full h-full object-cover">
+                </div>
+              `).join('')}
+            </div>
+            <p class="text-[10px] text-txt-tertiary mt-1.5">${panelData.length} panels selected for export</p>
+          </div>
+
+          <!-- Format -->
+          <p class="text-[11px] text-txt-secondary font-semibold uppercase tracking-wider mb-2">Export Format</p>
+          <div class="space-y-2 mb-4">
+            ${formats.map(f => `
+              <button onclick="state.exportFormat='${f.id}'; renderApp(); requestAnimationFrame(()=>{const el=document.getElementById('exportOverlay');if(el)el.classList.add('open')})"
+                class="w-full p-3.5 rounded-xl text-left flex items-center gap-3 transition"
+                style="background:${state.exportFormat===f.id?`${f.color}10`:'var(--bg-primary)'};border:1.5px solid ${state.exportFormat===f.id?f.color:'rgba(255,255,255,0.05)'}">
+                <div class="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0" style="background:${f.color}15">
+                  <i class="fas ${f.icon}" style="color:${f.color}"></i>
+                </div>
+                <div class="flex-1">
+                  <p class="text-sm font-medium">${f.label}</p>
+                  <p class="text-xs text-txt-tertiary mt-0.5">${f.desc}</p>
+                </div>
+                ${state.exportFormat===f.id ? `<i class="fas fa-check-circle flex-shrink-0" style="color:${f.color}"></i>` : ''}
+              </button>
+            `).join('')}
+          </div>
+
+          <!-- Quality -->
+          <p class="text-[11px] text-txt-secondary font-semibold uppercase tracking-wider mb-2">Quality</p>
+          <div class="flex gap-2 mb-4">
+            ${qualities.map(q => `
+              <button onclick="state.exportQuality='${q}'; renderApp(); requestAnimationFrame(()=>{const el=document.getElementById('exportOverlay');if(el)el.classList.add('open')})"
+                class="chip flex-1 justify-center uppercase font-bold ${state.exportQuality===q?'selected':''}">${q}</button>
+            `).join('')}
+          </div>
+
+          <!-- Watermark toggle -->
+          <div class="glass-card p-4 mb-4 flex items-center justify-between">
+            <div>
+              <p class="text-sm font-medium">Include Watermark</p>
+              <p class="text-xs text-txt-tertiary mt-0.5">Add "T-Toons" branding to panels</p>
+            </div>
+            <div class="w-11 h-6 rounded-full relative cursor-pointer" 
+              style="background:${state.exportWatermark?'rgba(139,92,246,0.3)':'rgba(255,255,255,0.08)'}"
+              onclick="state.exportWatermark=!state.exportWatermark; renderApp(); requestAnimationFrame(()=>{const el=document.getElementById('exportOverlay');if(el)el.classList.add('open')})">
+              <div class="w-5 h-5 rounded-full absolute top-0.5 transition-all" 
+                style="background:${state.exportWatermark?'var(--accent-purple)':'var(--text-tertiary)'};${state.exportWatermark?'right:0.125rem':'left:0.125rem'}"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="px-4 pb-6 pt-3 flex-shrink-0" style="border-top:1px solid var(--glass-border)">
+          <button onclick="runExport()" class="gradient-btn w-full py-3.5 rounded-xl text-white font-semibold relative z-10 ${state.exportGenerating?'generating':''}">
+            ${state.exportGenerating ? '<i class="fas fa-spinner fa-spin mr-2"></i>Preparing export...' : `<i class="fas fa-download mr-2"></i>Export ${state.exportQuality.toUpperCase()} ${formats.find(f=>f.id===state.exportFormat)?.label || ''}`}
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function runExport() {
+  state.exportGenerating = true;
+  renderApp();
+  requestAnimationFrame(() => { const el = document.getElementById('exportOverlay'); if (el) el.classList.add('open'); });
+  setTimeout(() => {
+    state.exportGenerating = false;
+    closeExport();
+    showToast(`Export ready! ${panelData.length} panels exported.`, 'fa-download');
+  }, 2000);
+}
+
+// =====================================================
+// FEATURE: PWA INSTALL PROMPT
+// =====================================================
+
+let deferredInstallPrompt = null;
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  // Show install banner after 5 seconds
+  setTimeout(() => {
+    if (!localStorage.getItem('pwaInstallDismissed')) showPWABanner();
+  }, 5000);
+});
+
+function showPWABanner() {
+  const existing = document.getElementById('pwaBanner');
+  if (existing) return;
+  const banner = document.createElement('div');
+  banner.id = 'pwaBanner';
+  banner.style.cssText = 'position:fixed;bottom:80px;left:16px;right:16px;z-index:90;padding:12px 16px;border-radius:16px;display:flex;align-items:center;gap:12px;opacity:0;transform:translateY(20px);transition:all 0.4s ease;max-width:398px;margin:0 auto';
+  banner.style.background = 'var(--bg-elevated)';
+  banner.style.border = '1px solid rgba(139,92,246,0.3)';
+  banner.style.boxShadow = '0 8px 32px rgba(0,0,0,0.4)';
+  banner.innerHTML = `
+    <div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style="background:linear-gradient(135deg,#7C3AED,#4F46E5)">
+      <span class="text-white font-bold text-lg" style="font-family:Inter">T</span>
+    </div>
+    <div class="flex-1 min-w-0">
+      <p class="text-sm font-semibold text-white">Install T-Toons</p>
+      <p class="text-xs text-txt-tertiary mt-0.5">Add to home screen for the best experience</p>
+    </div>
+    <div class="flex gap-2 flex-shrink-0">
+      <button onclick="installPWA()" class="text-xs font-semibold px-3 py-1.5 rounded-lg text-white" style="background:linear-gradient(135deg,#7C3AED,#4F46E5)">Install</button>
+      <button onclick="dismissPWA()" class="text-xs text-txt-tertiary px-2"><i class="fas fa-times"></i></button>
+    </div>
+  `;
+  document.body.appendChild(banner);
+  requestAnimationFrame(() => { banner.style.opacity = '1'; banner.style.transform = 'translateY(0)'; });
+}
+
+function installPWA() {
+  if (deferredInstallPrompt) {
+    deferredInstallPrompt.prompt();
+    deferredInstallPrompt.userChoice.then(() => {
+      deferredInstallPrompt = null;
+      dismissPWA();
+    });
+  } else {
+    showToast('Add to Home Screen from your browser menu', 'fa-mobile-screen');
+    dismissPWA();
+  }
+}
+
+function dismissPWA() {
+  localStorage.setItem('pwaInstallDismissed', '1');
+  const banner = document.getElementById('pwaBanner');
+  if (banner) { banner.style.opacity = '0'; banner.style.transform = 'translateY(20px)'; setTimeout(() => banner.remove(), 400); }
+}
+
+// =====================================================
+// WIRE: UPDATE TOOLBAR WITH MORE OPTIONS
+// =====================================================
+
+function openEditorMoreOptions() {
+  const panel = panelData[state.selectedPanel - 1];
+  if (!panel) { showToast('Select a panel first!', 'fa-exclamation-triangle'); return; }
+  
+  const existing = document.getElementById('editorMoreSheet');
+  if (existing) { existing.remove(); return; }
+  
+  const sheet = document.createElement('div');
+  sheet.id = 'editorMoreSheet';
+  sheet.style.cssText = 'position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:var(--bg-elevated);border-radius:24px 24px 0 0;border-top:1px solid var(--glass-border);padding:16px 20px 32px;z-index:80;opacity:0;transform:translateX(-50%) translateY(40px);transition:all 0.3s ease';
+  sheet.innerHTML = `
+    <div style="width:36px;height:4px;background:rgba(255,255,255,0.2);border-radius:2px;margin:0 auto 16px"></div>
+    <p class="text-[11px] text-txt-secondary font-semibold uppercase tracking-wider mb-3">Panel ${state.selectedPanel} Tools</p>
+    <div class="grid grid-cols-4 gap-3 mb-4">
+      ${[
+        { icon: 'fa-wand-magic-sparkles', label: 'Enhance', action: `enhancePrompt()` },
+        { icon: 'fa-layer-group', label: 'Variations', action: `openVariations(${panel.id})` },
+        { icon: 'fa-brush', label: 'Inpaint', action: `openInpaint(${panel.id})` },
+        { icon: 'fa-expand', label: 'Outpaint', action: `openOutpaint(${panel.id})` },
+        { icon: 'fa-expand-arrows-alt', label: 'Upscale', action: `openUpscale(${panel.id})` },
+        { icon: 'fa-sliders-h', label: 'Adjust', action: `openAdjustments(${panel.id})` },
+        { icon: 'fa-pencil', label: 'Sketch', action: `openSketch()` },
+        { icon: 'fa-image', label: 'Img2Img', action: `openImageToImage('i2i')` },
+        { icon: 'fa-palette', label: 'Style Ref', action: `openImageToImage('style-ref')` },
+        { icon: 'fa-user', label: 'Char Ref', action: `openImageToImage('char-ref')` },
+        { icon: 'fa-history', label: 'History', action: `openPromptHistory(${panel.id})` },
+        { icon: 'fa-copy', label: 'Duplicate', action: `duplicatePanel(${state.selectedPanel-1})` },
+      ].map(item => `
+        <button onclick="removeEditorMoreSheet(); ${item.action}" 
+          class="flex flex-col items-center gap-1.5 p-2.5 rounded-xl hover:bg-white/5 transition cursor-pointer"
+          style="background:var(--bg-secondary)">
+          <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:rgba(139,92,246,0.12)">
+            <i class="fas ${item.icon} text-sm text-accent-purple"></i>
+          </div>
+          <span class="text-[10px] text-txt-secondary font-medium">${item.label}</span>
+        </button>
+      `).join('')}
+    </div>
+    <div class="flex gap-2">
+      <button onclick="openModelSelector(); removeEditorMoreSheet()" 
+        class="flex-1 p-3 rounded-xl flex items-center justify-center gap-2 transition" style="background:var(--bg-secondary)">
+        <i class="fas fa-microchip text-accent-purple text-sm"></i>
+        <span class="text-sm font-medium">${aiModels.find(m=>m.id===state.selectedModel)?.name || 'Flux.2 Pro'}</span>
+        <i class="fas fa-chevron-right text-txt-tertiary text-xs"></i>
+      </button>
+      <button onclick="openGridView(); removeEditorMoreSheet()"
+        class="flex-1 p-3 rounded-xl flex items-center justify-center gap-2 transition" style="background:var(--bg-secondary)">
+        <i class="fas fa-th text-accent-cyan text-sm"></i>
+        <span class="text-sm font-medium">Grid View</span>
+      </button>
+    </div>
+  `;
+  
+  document.getElementById('app').appendChild(sheet);
+  
+  // Backdrop
+  const backdrop = document.createElement('div');
+  backdrop.id = 'editorMoreBackdrop';
+  backdrop.style.cssText = 'position:fixed;inset:0;z-index:79;background:rgba(0,0,0,0.5)';
+  backdrop.onclick = removeEditorMoreSheet;
+  document.getElementById('app').appendChild(backdrop);
+  
+  requestAnimationFrame(() => {
+    sheet.style.opacity = '1';
+    sheet.style.transform = 'translateX(-50%) translateY(0)';
+  });
+}
+
+function removeEditorMoreSheet() {
+  const sheet = document.getElementById('editorMoreSheet');
+  const backdrop = document.getElementById('editorMoreBackdrop');
+  if (sheet) { sheet.style.opacity = '0'; sheet.style.transform = 'translateX(-50%) translateY(40px)'; setTimeout(() => sheet.remove(), 300); }
+  if (backdrop) backdrop.remove();
+}
+
+// =====================================================
+// WIRE: UPDATE RENDER FUNCTIONS
+// =====================================================
 
 // ===== MAIN RENDER =====
 function renderApp() {

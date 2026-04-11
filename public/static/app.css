@@ -475,3 +475,77 @@ body { overscroll-behavior: none; }
 button, .chip, .toolbar-btn, .mode-toggle-btn, .menu-item, .series-card, .episode-thumb {
   user-select: none; -webkit-user-select: none;
 }
+
+/* ===== Sketch Canvas ===== */
+#sketchCanvas { touch-action: none; }
+
+/* ===== Inpaint Canvas overlay ===== */
+#inpaintCanvas {
+  mix-blend-mode: multiply;
+  cursor: crosshair;
+}
+
+/* ===== Adjust preview smooth transition ===== */
+#adjustPreviewImg { transition: filter 0.15s ease, transform 0.15s ease; }
+
+/* ===== Grid View panel hover ===== */
+.group:hover .group-hover\:opacity-100 { opacity: 1; }
+
+/* ===== Quick share improvements ===== */
+.share-platform-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 12px 10px; border-radius: 16px;
+  border: 1.5px solid var(--glass-border);
+  transition: all 0.25s ease; cursor: pointer;
+  background: var(--bg-primary);
+}
+.share-platform-btn.selected {
+  border-color: var(--accent-purple);
+  background: rgba(139,92,246,0.1);
+  box-shadow: 0 0 16px rgba(139,92,246,0.25);
+}
+.share-platform-btn i { font-size: 22px; }
+
+/* ===== More Options Sheet ===== */
+#editorMoreSheet { box-shadow: 0 -12px 40px rgba(0,0,0,0.5); }
+
+/* ===== Model Badge Pulse ===== */
+@keyframes model-badge-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
+/* ===== Export preview thumbnail ===== */
+.export-thumb { transition: border-color 0.2s ease; }
+
+/* ===== Outpaint direction button ===== */
+.outpaint-dir { transition: all 0.2s ease; }
+.outpaint-dir:active { transform: scale(0.9); }
+
+/* ===== Import drop zone active ===== */
+#importDropZone:active, #i2iDropZone:active { border-color: var(--accent-cyan) !important; }
+
+/* ===== Upscale level selector ===== */
+.upscale-option { transition: all 0.2s ease; }
+.upscale-option:active { transform: scale(0.98); }
+
+/* ===== Story template card ===== */
+.story-template-card {
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+.story-template-card:active { transform: scale(0.96); }
+
+/* ===== PWA Install Banner ===== */
+#pwaBanner { box-shadow: 0 8px 32px rgba(0,0,0,0.5); }
+
+/* ===== Chip flex justify ===== */
+.chip.justify-center { justify-content: center; }
+
+/* ===== Fullscreen overlay for quick sketch ===== */
+#sketchOverlay { align-items: flex-start; padding: 0; }
+
+/* ===== Adjustment slider track fill ===== */
+.remix-slider {
+  background: linear-gradient(90deg, var(--accent-purple) 0%, var(--accent-purple) var(--val, 50%), var(--bg-elevated) var(--val, 50%));
+}
