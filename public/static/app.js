@@ -456,7 +456,7 @@ function renderMenu() {
         </div>
         
         <div class="mt-auto pt-8" style="border-top: 1px solid var(--glass-border); margin-top: auto; position: absolute; bottom: 32px; left: 24px; right: 24px;">
-          <div class="menu-item" onclick="toggleMenu(); navigate('login')">
+          <div class="menu-item" onclick="handleSignOut()">
             <i class="fas fa-sign-out-alt"></i> Sign Out
           </div>
         </div>
@@ -481,14 +481,20 @@ function renderSeriesDetail() {
         </div>
         <p class="text-xs text-txt-secondary mt-1">${ep.panels} panels &bull; ${ep.lastEdited}</p>
         <div class="flex items-center gap-2 mt-2">
-          <span class="text-[10px] px-2 py-0.5 rounded-full font-medium ${
+          <span class="text-[10px] px-2 py-0.5 rounded-full font-medium cursor-pointer select-none ${
             ep.status === 'published' ? 'bg-green-500/20 text-green-400' :
             ep.status === 'editing' ? 'bg-purple-500/20 text-purple-400' :
             'bg-gray-500/20 text-gray-400'
-          }">${ep.status}</span>
+          }" onclick="event.stopPropagation(); cycleEpisodeStatus(${ep.id})" title="Tap to change status">${ep.status} <i class="fas fa-sync-alt text-[8px] ml-0.5 opacity-50"></i></span>
         </div>
       </div>
-      <i class="fas fa-chevron-right text-txt-tertiary text-sm"></i>
+      <div class="flex items-center gap-1.5">
+        <button class="w-8 h-8 rounded-lg flex items-center justify-center text-txt-tertiary hover:text-white hover:bg-white/10 transition" 
+          onclick="event.stopPropagation(); openEpisodeOptions(${ep.id})" title="Episode options">
+          <i class="fas fa-ellipsis-v text-sm"></i>
+        </button>
+        <i class="fas fa-chevron-right text-txt-tertiary text-sm"></i>
+      </div>
     </div>
   `).join('');
 
@@ -1337,7 +1343,16 @@ function addNewPanel() {
     showToast('Maximum 28 panels per episode!', 'fa-exclamation-triangle');
     return;
   }
-  showToast('New panel added!');
+  const newPanel = {
+    id: Date.now(),
+    image: `/static/img/panels/${((panelData.length) % 6) + 1}.jpg`,
+    prompt: '',
+    bubbles: []
+  };
+  panelData.push(newPanel);
+  state.selectedPanel = panelData.length;
+  renderApp();
+  showToast(`Panel ${panelData.length} added!`, 'fa-plus');
 }
 
 function setTool(tool) {
@@ -5074,6 +5089,31 @@ function handleRegister() {
   setTimeout(() => navigate('dashboard'), 400);
 }
 
+function handleSignOut() {
+  // Close any open menus/modals
+  state.menuOpen = false;
+  state.panelEditorOpen = false;
+  state.remixOpen = false;
+  state.storyModeOpen = false;
+  state.quickShareOpen = false;
+  state.sceneManagerOpen = false;
+  state.characterModalOpen = false;
+  state.imageToImageOpen = false;
+  state.inpaintOpen = false;
+  state.variationsOpen = false;
+  state.adjustmentsOpen = false;
+  state.upscaleOpen = false;
+  state.sketchOpen = false;
+  // Reset navigation state
+  state.currentSeries = null;
+  state.currentEpisode = null;
+  state.currentScreen = 'login';
+  state.previousScreen = null;
+  state.authView = 'login';
+  showToast('Signed out. See you next time! 👋', 'fa-sign-out-alt');
+  setTimeout(() => renderApp(), 300);
+}
+
 // ===== CHARACTER EDIT & DELETE =====
 function openEditCharacterModal(charId) {
   const ch = characters.find(c => c.id === charId);
@@ -5259,6 +5299,116 @@ function addNewEpisode() {
   episodeData.push(newEp);
   showToast(`Episode ${newEp.number} created!`, 'fa-plus');
   navigate('editor', { episode: newEp });
+}
+
+function cycleEpisodeStatus(epId) {
+  const ep = episodeData.find(e => e.id === epId);
+  if (!ep) return;
+  const cycle = ['draft', 'editing', 'published'];
+  const nextIdx = (cycle.indexOf(ep.status) + 1) % cycle.length;
+  ep.status = cycle[nextIdx];
+  ep.lastEdited = 'Just now';
+  renderApp();
+  const icons = { draft: 'fa-file', editing: 'fa-pen', published: 'fa-check-circle' };
+  showToast(`Episode ${ep.number} → ${ep.status}`, icons[ep.status] || 'fa-sync');
+}
+
+function openEpisodeOptions(epId) {
+  const ep = episodeData.find(e => e.id === epId);
+  if (!ep) return;
+
+  // Remove any existing sheet
+  const existing = document.getElementById('episodeOptionsSheet');
+  if (existing) existing.remove();
+
+  const sheet = document.createElement('div');
+  sheet.id = 'episodeOptionsSheet';
+  sheet.style.cssText = 'position:fixed;inset:0;z-index:200;background:rgba(0,0,0,0.6);display:flex;align-items:flex-end;justify-content:center';
+  sheet.innerHTML = `
+    <div style="background:var(--bg-sheet,#1A1A22);border-radius:24px 24px 0 0;padding:20px;width:100%;max-width:430px;padding-bottom:32px" onclick="event.stopPropagation()">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+        <h3 style="font-size:16px;font-weight:700;color:white">Episode ${ep.number}: ${ep.title}</h3>
+        <button onclick="document.getElementById('episodeOptionsSheet').remove()" style="background:rgba(255,255,255,0.08);border:none;color:white;width:32px;height:32px;border-radius:50%;font-size:14px;cursor:pointer">✕</button>
+      </div>
+      
+      <!-- Rename -->
+      <div style="margin-bottom:12px">
+        <label style="font-size:11px;color:rgba(255,255,255,0.5);font-weight:600;text-transform:uppercase;letter-spacing:0.05em;display:block;margin-bottom:8px">Rename Episode</label>
+        <div style="display:flex;gap:8px">
+          <input id="epRenameInput" type="text" value="${ep.title}" style="flex:1;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:10px 12px;color:white;font-size:14px;outline:none">
+          <button onclick="saveEpisodeRename(${ep.id})" style="background:linear-gradient(135deg,#7C3AED,#4F46E5);border:none;color:white;padding:10px 16px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer">Save</button>
+        </div>
+      </div>
+      
+      <!-- Status picker -->
+      <div style="margin-bottom:16px">
+        <label style="font-size:11px;color:rgba(255,255,255,0.5);font-weight:600;text-transform:uppercase;letter-spacing:0.05em;display:block;margin-bottom:8px">Status</label>
+        <div style="display:flex;gap:8px">
+          ${['draft', 'editing', 'published'].map(s => `
+            <button onclick="setEpisodeStatus(${ep.id},'${s}');document.getElementById('episodeOptionsSheet').remove()"
+              style="flex:1;padding:9px 6px;border-radius:10px;font-size:12px;font-weight:600;cursor:pointer;border:1.5px solid ${
+                ep.status === s ? (s === 'published' ? '#22C55E' : s === 'editing' ? '#8B5CF6' : '#6B7280') : 'rgba(255,255,255,0.1)'
+              };background:${
+                ep.status === s ? (s === 'published' ? 'rgba(34,197,94,0.12)' : s === 'editing' ? 'rgba(139,92,246,0.12)' : 'rgba(107,114,128,0.12)') : 'rgba(255,255,255,0.04)'
+              };color:${
+                ep.status === s ? (s === 'published' ? '#22C55E' : s === 'editing' ? '#8B5CF6' : '#9CA3AF') : 'rgba(255,255,255,0.5)'
+              }">
+              <i class="fas ${s === 'published' ? 'fa-check-circle' : s === 'editing' ? 'fa-pen' : 'fa-file'} text-[10px] mr-1"></i>${s}
+            </button>
+          `).join('')}
+        </div>
+      </div>
+      
+      <!-- Open in editor -->
+      <button onclick="document.getElementById('episodeOptionsSheet').remove(); navigate('editor', { episode: episodeData.find(e=>e.id===${ep.id}) })"
+        style="width:100%;background:rgba(139,92,246,0.12);border:1px solid rgba(139,92,246,0.25);color:#8B5CF6;padding:12px;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;margin-bottom:8px">
+        <i class="fas fa-pen mr-2"></i>Open in Editor
+      </button>
+      
+      <!-- Delete -->
+      <button onclick="deleteEpisode(${ep.id})"
+        style="width:100%;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.15);color:#EF4444;padding:12px;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer">
+        <i class="fas fa-trash mr-2"></i>Delete Episode
+      </button>
+    </div>
+  `;
+  sheet.addEventListener('click', () => sheet.remove());
+  document.body.appendChild(sheet);
+  requestAnimationFrame(() => sheet.style.opacity = '1');
+}
+
+function saveEpisodeRename(epId) {
+  const ep = episodeData.find(e => e.id === epId);
+  if (!ep) return;
+  const input = document.getElementById('epRenameInput');
+  const newTitle = input?.value?.trim();
+  if (!newTitle) { showToast('Title cannot be empty!', 'fa-exclamation-triangle'); return; }
+  ep.title = newTitle;
+  ep.lastEdited = 'Just now';
+  document.getElementById('episodeOptionsSheet')?.remove();
+  renderApp();
+  showToast(`Episode renamed to "${newTitle}"`, 'fa-check');
+}
+
+function setEpisodeStatus(epId, status) {
+  const ep = episodeData.find(e => e.id === epId);
+  if (!ep) return;
+  ep.status = status;
+  ep.lastEdited = 'Just now';
+  renderApp();
+  const icons = { draft: 'fa-file', editing: 'fa-pen', published: 'fa-check-circle' };
+  showToast(`Episode ${ep.number} → ${status}`, icons[status] || 'fa-sync');
+}
+
+function deleteEpisode(epId) {
+  const idx = episodeData.findIndex(e => e.id === epId);
+  if (idx < 0) return;
+  if (episodeData.length <= 1) { showToast('Need at least one episode!', 'fa-exclamation-triangle'); return; }
+  const epNum = episodeData[idx].number;
+  episodeData.splice(idx, 1);
+  document.getElementById('episodeOptionsSheet')?.remove();
+  renderApp();
+  showToast(`Episode ${epNum} deleted`, 'fa-trash');
 }
 
 // ===== SETTINGS HELPERS =====
