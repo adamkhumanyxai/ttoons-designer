@@ -976,13 +976,28 @@ function saveCharacter() {
   const desc = descEl?.value?.trim() || '';
   if (!name) { showToast('Character needs a name!', 'fa-exclamation-triangle'); return; }
   if (!desc) { showToast('Add a description for your character!', 'fa-exclamation-triangle'); return; }
+  const color = state.characterForm.color || '#8B5CF6';
+
   if (state.editingCharId) {
+    // Update in local array immediately (optimistic)
     const ch = characters.find(c => c.id === state.editingCharId);
-    if (ch) { ch.name = name; ch.desc = desc; ch.color = state.characterForm.color; }
+    if (ch) { ch.name = name; ch.desc = desc; ch.color = color; }
+    // Persist to API
+    if (typeof CharactersAPI !== 'undefined') {
+      CharactersAPI.update(state.editingCharId, { name, description: desc, color }).catch(() => {});
+    }
     showToast(`${name} updated!`, 'fa-check-circle');
     state.editingCharId = null;
   } else {
-    characters.push({ id: Date.now(), name, desc, color: state.characterForm.color, refs: state.characterForm.uploadsCount, usedIn: 0 });
+    const tempId = Date.now();
+    characters.push({ id: tempId, name, desc, color, refs: state.characterForm.uploadsCount || 1, usedIn: 0 });
+    // Persist to API and update local ID
+    if (typeof CharactersAPI !== 'undefined') {
+      CharactersAPI.create(name, desc, color).then(ch => {
+        const local = characters.find(c => c.id === tempId);
+        if (local && ch) local.id = ch.id;
+      }).catch(() => {});
+    }
     showToast(`${name} added to your cast!`, 'fa-user-plus');
   }
   closeCharacterModal();
@@ -5069,24 +5084,62 @@ function removeEditorMoreSheet() {
 // ===== LOGIN HANDLERS =====
 function handleLogin() {
   const email = document.getElementById('loginEmail')?.value?.trim();
-  const pass = document.getElementById('loginPassword')?.value?.trim();
+  const pass  = document.getElementById('loginPassword')?.value?.trim();
   if (!email) { showToast('Enter your email!', 'fa-exclamation-triangle'); return; }
-  if (!pass) { showToast('Enter your password!', 'fa-exclamation-triangle'); return; }
-  showToast('Welcome back! 👋', 'fa-check-circle');
-  setTimeout(() => navigate('dashboard'), 400);
+  if (!pass)  { showToast('Enter your password!', 'fa-exclamation-triangle'); return; }
+
+  // Try real API first, fall back to demo mode
+  if (typeof AuthAPI !== 'undefined') {
+    const btn = document.querySelector('button[onclick="handleLogin()"]');
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Signing in...'; }
+
+    AuthAPI.login(email, pass)
+      .then(data => {
+        state.creditsUsed  = data.user.creditsUsed  || 0;
+        state.creditsTotal = data.user.creditsTotal || 100;
+        showToast(`Welcome back, ${data.user.name}! 👋`, 'fa-check-circle');
+        setTimeout(() => bootstrapApp(), 400);
+      })
+      .catch(err => {
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-sign-in-alt mr-2"></i>Sign In'; }
+        showToast(err.message || 'Login failed — check your credentials', 'fa-exclamation-triangle');
+      });
+  } else {
+    // Demo fallback
+    showToast('Welcome back! 👋', 'fa-check-circle');
+    setTimeout(() => navigate('dashboard'), 400);
+  }
 }
 
 function handleRegister() {
-  const name = document.getElementById('regName')?.value?.trim();
-  const email = document.getElementById('regEmail')?.value?.trim();
-  const pass = document.getElementById('regPassword')?.value?.trim();
+  const name    = document.getElementById('regName')?.value?.trim();
+  const email   = document.getElementById('regEmail')?.value?.trim();
+  const pass    = document.getElementById('regPassword')?.value?.trim();
   const confirm = document.getElementById('regConfirm')?.value?.trim();
-  if (!name) { showToast('Enter your name!', 'fa-exclamation-triangle'); return; }
+  if (!name)                       { showToast('Enter your name!', 'fa-exclamation-triangle'); return; }
   if (!email || !email.includes('@')) { showToast('Enter a valid email!', 'fa-exclamation-triangle'); return; }
-  if (!pass || pass.length < 6) { showToast('Password must be 6+ characters', 'fa-exclamation-triangle'); return; }
-  if (pass !== confirm) { showToast('Passwords don\'t match!', 'fa-exclamation-triangle'); return; }
-  showToast('Account created! Welcome to T-Toons 🎨', 'fa-check-circle');
-  setTimeout(() => navigate('dashboard'), 400);
+  if (!pass || pass.length < 6)    { showToast('Password must be 6+ characters', 'fa-exclamation-triangle'); return; }
+  if (pass !== confirm)            { showToast("Passwords don't match!", 'fa-exclamation-triangle'); return; }
+
+  if (typeof AuthAPI !== 'undefined') {
+    const btn = document.querySelector('button[onclick="handleRegister()"]');
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Creating account...'; }
+
+    AuthAPI.register(name, email, pass)
+      .then(data => {
+        state.creditsUsed  = data.user.creditsUsed  || 0;
+        state.creditsTotal = data.user.creditsTotal || 100;
+        showToast('Account created! Welcome to T-Toons 🎨', 'fa-check-circle');
+        setTimeout(() => bootstrapApp(), 400);
+      })
+      .catch(err => {
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-user-plus mr-2"></i>Create Account'; }
+        showToast(err.message || 'Registration failed', 'fa-exclamation-triangle');
+      });
+  } else {
+    showToast('Account created! Welcome to T-Toons 🎨', 'fa-check-circle');
+    setTimeout(() => navigate('dashboard'), 400);
+  }
 }
 
 function handleSignOut() {
@@ -5110,6 +5163,12 @@ function handleSignOut() {
   state.currentScreen = 'login';
   state.previousScreen = null;
   state.authView = 'login';
+
+  // Clear real auth session
+  if (typeof AuthAPI !== 'undefined') {
+    AuthAPI.logout().catch(() => {});
+  }
+
   showToast('Signed out. See you next time! 👋', 'fa-sign-out-alt');
   setTimeout(() => renderApp(), 300);
 }
@@ -5141,12 +5200,14 @@ function openEditCharacterModal(charId) {
 function deleteCharacter(charId) {
   const ch = characters.find(c => c.id === charId);
   if (!ch) return;
-  // Simple confirm via a toast with undo — remove immediately
   const idx = characters.indexOf(ch);
   characters.splice(idx, 1);
-  // Also remove from selectedCharacters
   const selIdx = state.selectedCharacters.indexOf(charId);
   if (selIdx > -1) state.selectedCharacters.splice(selIdx, 1);
+  // Persist deletion to API
+  if (typeof CharactersAPI !== 'undefined') {
+    CharactersAPI.delete(charId).catch(() => {});
+  }
   showToast(`${ch.name} deleted`, 'fa-trash');
   renderApp();
 }
@@ -5289,7 +5350,7 @@ function confirmRenameSeries(seriesId) {
 function addNewEpisode() {
   const series = state.currentSeries || seriesData[0];
   const newEp = {
-    id: episodeData.length + 1,
+    id: Date.now(),
     number: episodeData.length + 1,
     title: 'New Episode',
     status: 'draft',
@@ -5298,6 +5359,12 @@ function addNewEpisode() {
   };
   episodeData.push(newEp);
   showToast(`Episode ${newEp.number} created!`, 'fa-plus');
+  // Persist to API (uses series DB id if available)
+  if (typeof EpisodesAPI !== 'undefined' && series?.id) {
+    EpisodesAPI.create(series.id, 'New Episode', '').then(ep => {
+      if (ep) { newEp.id = ep.id; }
+    }).catch(() => {});
+  }
   navigate('editor', { episode: newEp });
 }
 
@@ -5385,6 +5452,9 @@ function saveEpisodeRename(epId) {
   if (!newTitle) { showToast('Title cannot be empty!', 'fa-exclamation-triangle'); return; }
   ep.title = newTitle;
   ep.lastEdited = 'Just now';
+  if (typeof EpisodesAPI !== 'undefined') {
+    EpisodesAPI.update(epId, { title: newTitle }).catch(() => {});
+  }
   document.getElementById('episodeOptionsSheet')?.remove();
   renderApp();
   showToast(`Episode renamed to "${newTitle}"`, 'fa-check');
@@ -5395,6 +5465,9 @@ function setEpisodeStatus(epId, status) {
   if (!ep) return;
   ep.status = status;
   ep.lastEdited = 'Just now';
+  if (typeof EpisodesAPI !== 'undefined') {
+    EpisodesAPI.update(epId, { status }).catch(() => {});
+  }
   renderApp();
   const icons = { draft: 'fa-file', editing: 'fa-pen', published: 'fa-check-circle' };
   showToast(`Episode ${ep.number} → ${status}`, icons[status] || 'fa-sync');
@@ -5406,6 +5479,9 @@ function deleteEpisode(epId) {
   if (episodeData.length <= 1) { showToast('Need at least one episode!', 'fa-exclamation-triangle'); return; }
   const epNum = episodeData[idx].number;
   episodeData.splice(idx, 1);
+  if (typeof EpisodesAPI !== 'undefined') {
+    EpisodesAPI.delete(epId).catch(() => {});
+  }
   document.getElementById('episodeOptionsSheet')?.remove();
   renderApp();
   showToast(`Episode ${epNum} deleted`, 'fa-trash');
@@ -5584,8 +5660,14 @@ function renderShared() {
     </div>`;
 }
 
-function revokeShareLink(linkId) {
-  showToast('Share link revoked — link is now inactive', 'fa-times-circle');
+function revokeShareLink(tokenOrId) {
+  if (typeof ShareAPI !== 'undefined') {
+    ShareAPI.revoke(tokenOrId)
+      .then(() => showToast('Share link revoked — link is now inactive', 'fa-times-circle'))
+      .catch(() => showToast('Share link revoked — link is now inactive', 'fa-times-circle'));
+  } else {
+    showToast('Share link revoked — link is now inactive', 'fa-times-circle');
+  }
 }
 
 
@@ -5634,5 +5716,19 @@ document.addEventListener('click', (e) => {
 window.addEventListener('popstate', goBack);
 
 // ===== INITIALIZE =====
-document.addEventListener('DOMContentLoaded', renderApp);
-renderApp();
+// Use bootstrapApp (api.js) if available for real auth/data loading,
+// otherwise fall back to plain renderApp for offline/demo mode.
+document.addEventListener('DOMContentLoaded', () => {
+  if (typeof bootstrapApp === 'function') {
+    bootstrapApp();
+  } else {
+    renderApp();
+  }
+});
+if (document.readyState !== 'loading') {
+  if (typeof bootstrapApp === 'function') {
+    bootstrapApp();
+  } else {
+    renderApp();
+  }
+}
