@@ -28,7 +28,7 @@ const state = {
   // New Toon Creation Flow
   createModal: false,
   createStep: 1,
-  newToon: { title: '', genre: null, coverPrompt: '', coverGenerating: false, coverReady: false },
+  newToon: { title: '', genre: null, coverPrompt: '', coverGenerating: false, coverReady: false, coverUrl: null },
   // Story Mode
   storyModeOpen: false,
   storyModeStep: 'input', // input | analyzing | results | generating
@@ -1303,7 +1303,7 @@ function expandPromptOptions(show) {
   }
 }
 
-function simulateGenerate() {
+async function simulateGenerate() {
   if (state.generating) return;
   
   const promptInput = document.getElementById('promptInput');
@@ -1454,11 +1454,12 @@ function simulateGenerate() {
     }
   }, delay);
   
-  // Show generating state
-  setTimeout(() => {
+  // Show generating state & fire real API call
+  setTimeout(async () => {
     const finalArea = document.getElementById('finalPromptArea');
     if (finalArea) {
       const genStatus = document.createElement('div');
+      genStatus.id = 'genStatusMsg';
       genStatus.className = 'mt-4 text-center';
       genStatus.innerHTML = `
         <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full generating" style="background:rgba(139,92,246,0.15)">
@@ -1470,27 +1471,76 @@ function simulateGenerate() {
       finalArea.after(genStatus);
       requestAnimationFrame(() => genStatus.style.opacity = '1');
     }
-  }, delay + 800);
-  
-  // Complete - show result and close
-  setTimeout(() => {
-    // Swap panel image with a different one to simulate new generation
-    const currentIdx = state.selectedPanel - 1;
-    const newPanelIdx = (currentIdx + 3) % 6; // Rotate to a different panel image
-    if (panelData[currentIdx]) {
-      panelData[currentIdx].image = `/static/img/panels/${newPanelIdx + 1}.jpg`;
-      panelData[currentIdx].prompt = userPrompt;
-    }
+
+    // Build chips array
+    const chips = Object.values(state.selectedChips).filter(Boolean);
     
+    // Build character descriptions
+    const charDescs = state.selectedCharacters.map(id => {
+      const ch = characters.find(c => c.id === id);
+      return ch ? `${ch.name}: ${ch.desc}` : '';
+    }).filter(Boolean);
+
+    try {
+      const res = await fetch('/api/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prompt: userPrompt,
+          style: state.selectedStyle,
+          model: state.selectedModel,
+          aspectRatio: state.selectedAspectRatio,
+          negativePrompt: state.negativePrompt || undefined,
+          chips,
+          characters: charDescs,
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok || data.error) {
+        // API key not set yet (503) or auth error (401) → fall back to local placeholder rotation
+        if (res.status === 401 || res.status === 503) {
+          showToast(res.status === 503 ? 'Add your OpenRouter API key to generate! 🔑' : 'API key invalid — check settings', 'fa-key');
+          // Still rotate placeholder so UI feels responsive
+          const currentIdx = state.selectedPanel - 1;
+          const newPanelIdx = (currentIdx + 3) % 7;
+          if (panelData[currentIdx]) {
+            panelData[currentIdx].image = `/static/img/panels/${newPanelIdx + 1}.jpg`;
+            panelData[currentIdx].prompt = userPrompt;
+          }
+        } else {
+          showToast(data.error || 'Generation failed — try again', 'fa-exclamation-triangle');
+        }
+      } else {
+        // Real image — update panel with base64 data URL
+        const currentIdx = state.selectedPanel - 1;
+        if (panelData[currentIdx]) {
+          panelData[currentIdx].image = data.imageUrl;
+          panelData[currentIdx].prompt = userPrompt;
+        }
+        showToast('Panel generated! ✨', 'fa-sparkles');
+      }
+    } catch (err) {
+      // Network failure — rotate placeholder
+      console.error('Generate error:', err);
+      const currentIdx = state.selectedPanel - 1;
+      const newPanelIdx = (currentIdx + 3) % 7;
+      if (panelData[currentIdx]) {
+        panelData[currentIdx].image = `/static/img/panels/${newPanelIdx + 1}.jpg`;
+        panelData[currentIdx].prompt = userPrompt;
+      }
+      showToast('Network error — using placeholder', 'fa-wifi');
+    }
+
     // Fade out overlay
     overlay.style.opacity = '0';
     setTimeout(() => {
       overlay.remove();
       state.generating = false;
-      showToast('Panel generated successfully! \u2728', 'fa-sparkles');
       renderApp();
     }, 400);
-  }, delay + 2800);
+  }, delay + 800);
 }
 
 function showShareModal() {
@@ -1777,7 +1827,7 @@ function renderPanelEditor() {
 function openCreateModal() {
   state.createModal = true;
   state.createStep = 1;
-  state.newToon = { title: '', genre: null, coverPrompt: '', coverGenerating: false, coverReady: false };
+  state.newToon = { title: '', genre: null, coverPrompt: '', coverGenerating: false, coverReady: false, coverUrl: null };
   const modal = document.getElementById('createModal');
   if (modal) modal.classList.add('open');
   else renderApp();
@@ -1842,21 +1892,63 @@ function generateCover() {
     </div>`;
   if (genBtn) { genBtn.disabled = true; genBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Generating...'; }
   
-  // Simulate generation with a random cover
-  const randomCover = Math.floor(Math.random() * 9) + 1;
-  setTimeout(() => {
-    state.newToon.coverGenerating = false;
-    state.newToon.coverReady = true;
-    if (previewArea) previewArea.innerHTML = `
-      <div class="relative rounded-xl overflow-hidden" style="border:2px solid var(--accent-purple);box-shadow:0 0 20px rgba(139,92,246,0.3)">
-        <img src="/static/img/covers/${randomCover}.jpg" class="w-full aspect-square object-cover" alt="Generated Cover">
-        <div class="absolute bottom-0 inset-x-0 p-3 bg-gradient-to-t from-black/80 to-transparent">
-          <p class="text-xs text-green-400 font-medium"><i class="fas fa-check-circle mr-1"></i>Cover generated!</p>
-        </div>
-      </div>`;
-    if (genBtn) { genBtn.disabled = false; genBtn.innerHTML = '<i class="fas fa-refresh mr-2"></i>Regenerate'; }
-    showToast('Cover art generated! \u2728', 'fa-sparkles');
-  }, 3000);
+  // Call real API for cover generation
+  (async () => {
+    try {
+      const res = await fetch('/api/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prompt: state.newToon.coverPrompt + ` Cover art for "${state.newToon.title}" ${state.newToon.genre} webtoon. Portrait composition, dynamic title card aesthetic.`,
+          title: state.newToon.title,
+          genre: state.newToon.genre,
+          style: state.selectedStyle,
+          model: state.selectedModel,
+          aspectRatio: '9:16',
+          imageSize: '2K',
+        }),
+      });
+      const data = await res.json();
+
+      state.newToon.coverGenerating = false;
+      state.newToon.coverReady = true;
+
+      const imgSrc = (res.ok && data.imageUrl)
+        ? data.imageUrl
+        : `/static/img/covers/${Math.floor(Math.random() * 7) + 1}.jpg`;
+
+      // Store cover URL on state so finishCreateToon can use it
+      state.newToon.coverUrl = imgSrc;
+
+      if (previewArea) previewArea.innerHTML = `
+        <div class="relative rounded-xl overflow-hidden" style="border:2px solid var(--accent-purple);box-shadow:0 0 20px rgba(139,92,246,0.3)">
+          <img src="${imgSrc}" class="w-full aspect-square object-cover" alt="Generated Cover">
+          <div class="absolute bottom-0 inset-x-0 p-3 bg-gradient-to-t from-black/80 to-transparent">
+            <p class="text-xs text-green-400 font-medium"><i class="fas fa-check-circle mr-1"></i>Cover generated!</p>
+          </div>
+        </div>`;
+      if (genBtn) { genBtn.disabled = false; genBtn.innerHTML = '<i class="fas fa-refresh mr-2"></i>Regenerate'; }
+      if (!res.ok && data.error) {
+        showToast(res.status === 401 ? 'Using placeholder — add API key to enable AI covers' : (data.error || 'Using placeholder cover'), 'fa-key');
+      } else {
+        showToast('Cover art generated! ✨', 'fa-sparkles');
+      }
+    } catch (err) {
+      console.error('Cover gen error:', err);
+      const fallback = `/static/img/covers/${Math.floor(Math.random() * 7) + 1}.jpg`;
+      state.newToon.coverUrl = fallback;
+      state.newToon.coverGenerating = false;
+      state.newToon.coverReady = true;
+      if (previewArea) previewArea.innerHTML = `
+        <div class="relative rounded-xl overflow-hidden" style="border:2px solid var(--accent-purple)">
+          <img src="${fallback}" class="w-full aspect-square object-cover" alt="Cover">
+          <div class="absolute bottom-0 inset-x-0 p-3 bg-gradient-to-t from-black/80 to-transparent">
+            <p class="text-xs text-yellow-400 font-medium"><i class="fas fa-exclamation-circle mr-1"></i>Using placeholder</p>
+          </div>
+        </div>`;
+      if (genBtn) { genBtn.disabled = false; genBtn.innerHTML = '<i class="fas fa-refresh mr-2"></i>Retry'; }
+    }
+  })();
 }
 
 function finishCreateToon() {
@@ -1866,11 +1958,11 @@ function finishCreateToon() {
     title: state.newToon.title,
     subtitle: 'Ep (01)',
     lastEdited: 'Just now',
-    cover: `/static/img/covers/${Math.floor(Math.random() * 9) + 1}.jpg`,
+    cover: state.newToon.coverUrl || `/static/img/covers/${Math.floor(Math.random() * 7) + 1}.jpg`,
     genre: state.newToon.genre,
     episodes: 1
   };
-  showToast(`"${state.newToon.title}" created! Let\'s build your first episode.`, 'fa-sparkles');
+  showToast(`"${state.newToon.title}" created! Let's build your first episode.`, 'fa-sparkles');
   setTimeout(() => navigate('series-detail', { series: newSeries }), 600);
 }
 
@@ -2215,42 +2307,57 @@ function generateAllStoryPanels() {
     if (overlay) overlay.classList.add('open');
   });
   
-  // Simulate generating each panel sequentially
-  function genNext(idx) {
+  // Try real API first, fall back to placeholder rotation
+  async function genNext(idx) {
     if (idx >= state.storyPanels.length) {
       // All done
       setTimeout(() => {
         state.storyModeStep = 'results';
         state.storyGeneratingIdx = -1;
         closeStoryMode();
-        showToast(`Storyboard complete! ${state.storyPanels.length} panels generated \u2728`, 'fa-sparkles');
+        showToast(`Storyboard complete! ${state.storyPanels.length} panels generated ✨`, 'fa-sparkles');
       }, 500);
       return;
     }
     state.storyGeneratingIdx = idx;
-    // Update the UI
     const indicator = document.getElementById(`storyGenIndicator-${idx}`);
-    if (indicator) {
-      indicator.innerHTML = `<i class="fas fa-spinner fa-spin text-accent-purple text-xs"></i>`;
-    }
-    
-    setTimeout(() => {
-      // Mark as done
-      if (indicator) {
-        indicator.innerHTML = `<i class="fas fa-check-circle text-green-400 text-xs"></i>`;
+    if (indicator) indicator.innerHTML = `<i class="fas fa-spinner fa-spin text-accent-purple text-xs"></i>`;
+
+    const panel = state.storyPanels[idx];
+    try {
+      const res = await fetch('/api/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prompt: panel.prompt,
+          style: state.selectedStyle,
+          model: state.selectedModel,
+          aspectRatio: state.selectedAspectRatio,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.imageUrl) {
+        // Insert real image into panelData
+        const targetPanel = panelData[idx % panelData.length];
+        if (targetPanel) { targetPanel.image = data.imageUrl; targetPanel.prompt = panel.prompt; }
       }
-      // Update progress bar
-      const bar = document.getElementById('storyGenProgress');
-      if (bar) bar.style.width = `${((idx + 1) / state.storyPanels.length * 100)}%`;
-      const label = document.getElementById('storyGenLabel');
-      if (label) label.textContent = `Generating panel ${idx + 1} of ${state.storyPanels.length}...`;
-      
-      genNext(idx + 1);
-    }, 1200 + Math.random() * 800);
+    } catch (err) {
+      console.error('Story panel gen error:', err);
+    }
+
+    // Update progress indicators
+    if (indicator) indicator.innerHTML = `<i class="fas fa-check-circle text-green-400 text-xs"></i>`;
+    const bar = document.getElementById('storyGenProgress');
+    if (bar) bar.style.width = `${((idx + 1) / state.storyPanels.length * 100)}%`;
+    const label = document.getElementById('storyGenLabel');
+    if (label) label.textContent = `Generating panel ${idx + 1} of ${state.storyPanels.length}...`;
+
+    genNext(idx + 1);
   }
   
   genNext(0);
 }
+
 
 function renderStoryMode() {
   if (!state.storyModeOpen) return '';
@@ -3976,7 +4083,7 @@ function renderModelSelector() {
 // FEATURE: ENHANCE MY PROMPT
 // =====================================================
 
-function enhancePrompt() {
+async function enhancePrompt() {
   const promptInput = document.getElementById('promptInput');
   const raw = promptInput?.value?.trim() || '';
   if (!raw) { showToast('Type a prompt first!', 'fa-exclamation-triangle'); return; }
@@ -3989,27 +4096,46 @@ function enhancePrompt() {
         <i class="fas fa-wand-magic-sparkles text-accent-purple text-2xl fa-spin"></i>
       </div>
       <p class="text-lg font-bold mb-1">Enhancing Prompt</p>
-      <p class="text-sm text-txt-tertiary">Adding composition, mood & style guidance...</p>
+      <p class="text-sm text-txt-tertiary">AI is adding composition, mood & style guidance...</p>
     </div>
   `;
   document.body.appendChild(overlay);
   requestAnimationFrame(() => overlay.style.opacity = '1');
 
-  const enhancements = [
-    ', dynamic perspective, Korean manhwa style, naturally proportioned eyes',
-    ', dramatic lighting, semi-realistic linework, soft cel-shading',
-    ', detailed environment, cinematic panel framing, clean composition',
-  ];
-  const enhanced = raw + enhancements[Math.floor(Math.random() * enhancements.length)];
+  try {
+    const res = await fetch('/api/enhance', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt: raw, style: state.selectedStyle }),
+    });
+    const data = await res.json();
 
-  setTimeout(() => {
     overlay.style.opacity = '0';
     setTimeout(() => {
       overlay.remove();
-      if (promptInput) promptInput.value = enhanced;
-      showToast('Prompt enhanced!', 'fa-wand-magic-sparkles');
+      if (res.ok && data.enhanced) {
+        if (promptInput) promptInput.value = data.enhanced;
+        // Add to prompt history
+        promptHistory.unshift({ panelId: state.selectedPanel, prompt: raw, enhanced: data.enhanced, timestamp: 'Just now' });
+        if (promptHistory.length > 10) promptHistory.pop();
+        showToast('Prompt enhanced! ✨', 'fa-wand-magic-sparkles');
+      } else {
+        // Fallback local enhancement
+        const suffixes = [', dynamic perspective, Korean manhwa style, naturally proportioned eyes', ', dramatic lighting, semi-realistic linework, soft cel-shading', ', detailed environment, cinematic panel framing, clean composition'];
+        if (promptInput) promptInput.value = raw + suffixes[Math.floor(Math.random() * suffixes.length)];
+        showToast(res.status === 401 ? 'Local enhancement (add API key for AI)' : 'Enhanced locally', 'fa-wand-magic-sparkles');
+      }
     }, 300);
-  }, 1800);
+  } catch (err) {
+    console.error('Enhance error:', err);
+    overlay.style.opacity = '0';
+    setTimeout(() => {
+      overlay.remove();
+      const suffixes = [', dynamic perspective, Korean manhwa style', ', dramatic lighting, semi-realistic', ', cinematic framing'];
+      if (promptInput) promptInput.value = raw + suffixes[Math.floor(Math.random() * suffixes.length)];
+      showToast('Enhanced locally (offline)', 'fa-wand-magic-sparkles');
+    }, 300);
+  }
 }
 
 // =====================================================
