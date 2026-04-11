@@ -1883,12 +1883,11 @@ function generateCover() {
   const previewArea = document.getElementById('coverPreview');
   const genBtn = document.getElementById('coverGenBtn');
   if (previewArea) previewArea.innerHTML = `
-    <div class="flex flex-col items-center justify-center gap-3 py-8">
-      <div class="w-16 h-16 rounded-2xl generating flex items-center justify-center" style="background:rgba(139,92,246,0.15)">
-        <i class="fas fa-wand-magic-sparkles text-accent-purple text-2xl fa-spin"></i>
+    <div class="flex flex-col items-center justify-center gap-2 h-28">
+      <div class="w-12 h-12 rounded-2xl generating flex items-center justify-center" style="background:rgba(139,92,246,0.15)">
+        <i class="fas fa-wand-magic-sparkles text-accent-purple text-lg fa-spin"></i>
       </div>
-      <p class="text-sm font-medium gradient-text">Generating cover art...</p>
-      <p class="text-xs text-txt-tertiary">Applying Korean manhwa style</p>
+      <p class="text-xs font-medium gradient-text">Generating...</p>
     </div>`;
   if (genBtn) { genBtn.disabled = true; genBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Generating...'; }
   
@@ -1921,10 +1920,10 @@ function generateCover() {
       state.newToon.coverUrl = imgSrc;
 
       if (previewArea) previewArea.innerHTML = `
-        <div class="relative rounded-xl overflow-hidden" style="border:2px solid var(--accent-purple);box-shadow:0 0 20px rgba(139,92,246,0.3)">
-          <img src="${imgSrc}" class="w-full aspect-square object-cover" alt="Generated Cover">
-          <div class="absolute bottom-0 inset-x-0 p-3 bg-gradient-to-t from-black/80 to-transparent">
-            <p class="text-xs text-green-400 font-medium"><i class="fas fa-check-circle mr-1"></i>Cover generated!</p>
+        <div class="relative rounded-xl overflow-hidden h-28" style="border:2px solid var(--accent-purple);box-shadow:0 0 20px rgba(139,92,246,0.3)">
+          <img src="${imgSrc}" class="w-full h-full object-cover" alt="Generated Cover">
+          <div class="absolute bottom-0 inset-x-0 px-2 py-1.5 bg-gradient-to-t from-black/80 to-transparent">
+            <p class="text-[10px] text-green-400 font-medium"><i class="fas fa-check-circle mr-1"></i>Ready!</p>
           </div>
         </div>`;
       if (genBtn) { genBtn.disabled = false; genBtn.innerHTML = '<i class="fas fa-refresh mr-2"></i>Regenerate'; }
@@ -1940,15 +1939,24 @@ function generateCover() {
       state.newToon.coverGenerating = false;
       state.newToon.coverReady = true;
       if (previewArea) previewArea.innerHTML = `
-        <div class="relative rounded-xl overflow-hidden" style="border:2px solid var(--accent-purple)">
-          <img src="${fallback}" class="w-full aspect-square object-cover" alt="Cover">
-          <div class="absolute bottom-0 inset-x-0 p-3 bg-gradient-to-t from-black/80 to-transparent">
-            <p class="text-xs text-yellow-400 font-medium"><i class="fas fa-exclamation-circle mr-1"></i>Using placeholder</p>
+        <div class="relative rounded-xl overflow-hidden h-28" style="border:2px solid var(--accent-purple)">
+          <img src="${fallback}" class="w-full h-full object-cover" alt="Cover">
+          <div class="absolute bottom-0 inset-x-0 px-2 py-1.5 bg-gradient-to-t from-black/80 to-transparent">
+            <p class="text-[10px] text-yellow-400 font-medium"><i class="fas fa-exclamation-circle mr-1"></i>Placeholder</p>
           </div>
         </div>`;
       if (genBtn) { genBtn.disabled = false; genBtn.innerHTML = '<i class="fas fa-refresh mr-2"></i>Retry'; }
     }
   })();
+}
+
+function skipCoverAndFinish() {
+  // Assign a random placeholder cover and jump straight to step 3
+  if (!state.newToon.coverUrl) {
+    state.newToon.coverUrl = `/static/img/covers/${Math.floor(Math.random() * 7) + 1}.jpg`;
+    state.newToon.coverReady = true;
+  }
+  goCreateStep(3);
 }
 
 function finishCreateToon() {
@@ -1987,27 +1995,36 @@ function getCreateStepHTML(step) {
   }
   if (step === 2) {
     return `
-      <div class="text-center mb-4">
+      <div class="flex items-center justify-between mb-3">
         <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-accent-purple/10 text-accent-purple text-xs font-medium">
           <i class="fas fa-palette"></i> ${state.newToon.title} &bull; ${state.newToon.genre}
         </div>
+        <button onclick="skipCoverAndFinish()" class="text-xs text-txt-tertiary hover:text-txt-secondary transition underline underline-offset-2">Skip &rsaquo;</button>
       </div>
       <div>
-        <label class="text-xs text-txt-secondary mb-2 block font-medium">Describe your cover scene</label>
-        <textarea id="coverPromptInput" class="input-field resize-none" rows="3" 
-          placeholder="e.g. A lone warrior standing on a cliff edge, overlooking a vast dark kingdom below, wind blowing their cape...">${state.newToon.coverPrompt}</textarea>
-        <p class="text-[10px] text-txt-tertiary mt-1.5"><i class="fas fa-magic mr-1"></i>Korean manhwa style will be automatically applied</p>
+        <label class="text-xs text-txt-secondary mb-2 block font-medium">Describe your cover scene <span class="text-txt-tertiary font-normal">(optional)</span></label>
+        <textarea id="coverPromptInput" class="input-field resize-none" rows="2" 
+          placeholder="A lone warrior on a cliff edge, overlooking a dark kingdom below...">${state.newToon.coverPrompt}</textarea>
+        <p class="text-[10px] text-txt-tertiary mt-1"><i class="fas fa-magic mr-1"></i>Korean manhwa style applied automatically</p>
       </div>
-      <div id="coverPreview" class="mt-4">
-        <div class="aspect-square rounded-xl border-2 border-dashed flex flex-col items-center justify-center gap-2" style="border-color:var(--border-subtle);background:var(--bg-primary)">
-          <i class="fas fa-image text-2xl text-txt-tertiary"></i>
-          <p class="text-xs text-txt-tertiary">Cover preview will appear here</p>
+      <div class="flex gap-2 mt-3">
+        <div id="coverPreview" class="flex-1">
+          <div class="h-28 rounded-xl border-2 border-dashed flex flex-col items-center justify-center gap-1" style="border-color:var(--border-subtle);background:var(--bg-primary)">
+            <i class="fas fa-image text-xl text-txt-tertiary"></i>
+            <p class="text-[10px] text-txt-tertiary">Preview</p>
+          </div>
+        </div>
+        <div class="flex flex-col gap-2 justify-end">
+          <button id="coverGenBtn" onclick="generateCover()" 
+            class="gradient-btn px-4 py-2.5 rounded-xl text-white font-semibold text-xs whitespace-nowrap relative z-10">
+            <i class="fas fa-wand-magic-sparkles mr-1.5"></i>Generate
+          </button>
+          <button onclick="skipCoverAndFinish()" 
+            class="px-4 py-2.5 rounded-xl text-txt-secondary font-medium text-xs whitespace-nowrap border border-white/5 hover:bg-white/5 transition">
+            <i class="fas fa-arrow-right mr-1.5"></i>Use later
+          </button>
         </div>
       </div>
-      <button id="coverGenBtn" onclick="generateCover()" 
-        class="gradient-btn w-full py-3 rounded-xl text-white font-semibold text-sm mt-4 relative z-10">
-        <i class="fas fa-wand-magic-sparkles mr-2"></i>Generate Cover
-      </button>
     `;
   }
   if (step === 3) {
@@ -2049,7 +2066,7 @@ function renderCreateModal() {
   const stepLabels = ['Details', 'Cover Art', 'Ready!'];
   return `
     <div class="modal-overlay ${state.createModal ? 'open' : ''}" id="createModal" onclick="closeCreateModal()">
-      <div class="modal-content" onclick="event.stopPropagation()" style="max-width:400px;max-height:85vh;overflow-y:auto">
+      <div class="modal-content" onclick="event.stopPropagation()" style="max-width:400px;max-height:90vh;overflow-y:auto;padding-bottom:env(safe-area-inset-bottom,16px)">
         <!-- Header -->
         <div class="flex items-center justify-between mb-4">
           <h3 class="text-lg font-bold">New Toon</h3>
@@ -2081,9 +2098,12 @@ function renderCreateModal() {
             <button onclick="goCreateStep(${state.createStep - 1})" class="flex-1 py-3 rounded-xl bg-bg-primary border border-white/5 text-txt-secondary font-medium text-sm hover:bg-white/5 transition">
               <i class="fas fa-arrow-left mr-2"></i>Back
             </button>` : ''}
-          ${state.createStep < 3 ? `
-            <button onclick="goCreateStep(${state.createStep + 1})" class="flex-1 gradient-btn py-3 rounded-xl text-white font-semibold text-sm relative z-10">
-              ${state.createStep === 1 ? 'Next: Cover Art' : 'Next: Finish'}<i class="fas fa-arrow-right ml-2"></i>
+          ${state.createStep === 1 ? `
+            <button onclick="goCreateStep(2)" class="flex-1 gradient-btn py-3 rounded-xl text-white font-semibold text-sm relative z-10">
+              Next: Cover Art<i class="fas fa-arrow-right ml-2"></i>
+            </button>` : state.createStep === 2 ? `
+            <button onclick="goCreateStep(3)" class="flex-1 gradient-btn py-3 rounded-xl text-white font-semibold text-sm relative z-10">
+              ${state.newToon.coverReady ? 'Next: Finish' : 'Skip Cover'}<i class="fas fa-arrow-right ml-2"></i>
             </button>` : `
             <button onclick="finishCreateToon()" class="flex-1 gradient-btn py-3 rounded-xl text-white font-semibold text-sm relative z-10">
               <i class="fas fa-rocket mr-2"></i>Start Creating!
