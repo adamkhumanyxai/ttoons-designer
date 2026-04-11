@@ -123,21 +123,30 @@ Character { id, name, desc, color }
 3. Scene Manager full UI
 4. Model selector UI + generation overlay
 5. "Enhance My Prompt" button + prompt history modal
-6. Panel grid filmstrip, duplicate, import panel
-7. Export UI (PNG/strip/PDF with quality selector)
-8. Quick Share UI (IG/TikTok/X platform presets)
+6. Panel grid filmstrip, duplicate, import panel (real file picker + drag-drop)
+7. Export — real canvas-based PNG download per-panel + webtoon strip at 1K/2K/4K quality
+8. Quick Share — canvas composite at full platform resolution (1080×1920 IG/TikTok, 1280×720 Twitter, 1080×1080 square) + Web Share API
 9. PWA manifest + service worker
 10. CSS polish + new component styles
 11. Real OpenRouter API integration (generate, enhance, cover, story, variations)
 12. AI-generated placeholder images (14 manhwa-style images)
 13. `.dev.vars` setup + graceful fallback when key not configured
+14. Edit Character modal — fully wired with pre-fill and save
+15. Delete Character — instant with toast feedback
+16. Use Character in Editor — injects into next generation
+17. Edit Profile — inline bottom sheet with name/email save
+18. Rename Series — inline modal, persists to series data
+19. Series Settings sheet — rename / export / share / delete all wired
+20. Templates screen — 6 story templates with one-tap load to Story Mode
+21. Shared Links screen — shows all shared episodes, copy link, revoke, open in reader
+22. goBack() — handles all screens (templates, shared, settings, characters, series-detail, editor)
 
 ## Pending / Phase 3
 - [ ] Backend D1 database schema + auth API (JWT)
 - [ ] User accounts + CRUD for series/episodes/panels
 - [ ] R2 storage — persist generated images as URLs
-- [ ] Cloudflare Pages deployment + CI/CD
-- [ ] Remove Prompt Adherence + Chaos sliders (confirmed to cut)
+- [ ] Cloudflare Pages production deployment + CI/CD
+- [ ] Real auth — login/register currently bypassed to dashboard (MVP design intent)
 
 ## Recommended Next Steps
 1. **Add your OpenRouter API key** to `.dev.vars` and test real generation
