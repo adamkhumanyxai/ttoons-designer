@@ -8,8 +8,8 @@ AI-Powered Webtoon Studio — create Korean manhwa with AI panel generation.
 - **Stack**: Hono + TypeScript on Cloudflare Pages/Workers | Vanilla JS frontend | OpenRouter API for AI image generation
 - **Platform**: Cloudflare Pages (edge deployment)
 
-## Live Preview (sandbox dev)
-- **Dev URL**: https://3000-is0nssvvjf4e1m4pyreig-5634da27.sandbox.novita.ai
+## Live URLs
+- **Production**: https://ttoons-designer.pages.dev ✅ Live on Cloudflare Pages
 - **GitHub**: https://github.com/adamkhumanyxai/ttoons-designer
 
 ## Key Features
@@ -81,19 +81,18 @@ curl http://localhost:3000/api/health
 ```
 
 ## Deployment (Cloudflare Pages)
+- **Status**: ✅ Live at https://ttoons-designer.pages.dev
+- **Platform**: Cloudflare Pages (edge, global CDN)
+- **Secrets configured**: `OPENROUTER_API_KEY`, `OPENROUTER_APP_NAME`, `OPENROUTER_APP_URL`
 
-### Prerequisites
-- `wrangler` authenticated: `npx wrangler login`
-- Cloudflare API token configured
-
-### Deploy
+### Redeploy
 ```bash
-npm run deploy
+npm run build && npx wrangler pages deploy dist --project-name ttoons-designer
 ```
 
-### Set API Key Secret (Production)
+### Update a secret
 ```bash
-npx wrangler pages secret put OPENROUTER_API_KEY --project-name ttoons-designer
+echo "new-value" | npx wrangler pages secret put SECRET_NAME --project-name ttoons-designer
 ```
 
 ## Data Architecture
