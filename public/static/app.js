@@ -442,7 +442,7 @@ function renderMenu() {
         <div class="menu-item" onclick="toggleMenu(); navigate('characters')">
           <i class="fas fa-users"></i> Characters
         </div>
-        <div class="menu-item" onclick="toggleMenu(); openSceneManager()">
+        <div class="menu-item" onclick="toggleMenu(); setTimeout(openSceneManager, 50)">
           <i class="fas fa-mountain-sun"></i> Scene Manager
         </div>
         <div class="menu-item" onclick="toggleMenu(); navigate('templates')">
@@ -551,6 +551,16 @@ function renderSeriesDetail() {
 function renderEditor() {
   const episode = state.currentEpisode || episodeData[0];
   const series = state.currentSeries || seriesData[0];
+  
+  // Flow Mode: full-screen reader — no editor chrome at all
+  if (state.editorMode === 'flow') {
+    return `
+      <div class="screen" data-screen="editor">
+        ${renderFlowMode()}
+        ${renderShareModal()}
+      </div>
+    `;
+  }
   
   return `
     <div class="screen" data-screen="editor">
@@ -751,31 +761,86 @@ function renderCanvasMode() {
   `;
 }
 
-// ===== RENDER: FLOW MODE =====
+// ===== RENDER: FLOW MODE (pure reader view) =====
 function renderFlowMode() {
+  const series = state.currentSeries || seriesData[0];
+  const episode = state.currentEpisode || episodeData[0];
   return `
-    <div class="pr-12">
-      <div class="rounded-xl overflow-hidden border border-white/5">
+    <div id="flowModeReader" style="position:fixed;inset:0;z-index:50;background:#0B0B0D;overflow-y:auto;-webkit-overflow-scrolling:touch">
+      <!-- Reader header bar -->
+      <div style="position:sticky;top:0;z-index:10;background:rgba(11,11,13,0.92);backdrop-filter:blur(12px);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,0.05)">
+        <button onclick="exitFlowMode()" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:white;padding:8px 14px;border-radius:10px;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:6px">
+          <i class="fas fa-pen" style="font-size:10px;color:var(--accent-purple)"></i>
+          <span style="font-size:12px">Back to Editor</span>
+        </button>
+        <div style="text-align:center">
+          <p style="font-size:13px;font-weight:700;color:white">${series.title}</p>
+          <p style="font-size:10px;color:rgba(255,255,255,0.4)">Ep ${episode.number}: ${episode.title}</p>
+        </div>
+        <!-- Scroll progress indicator -->
+        <div style="font-size:11px;color:rgba(255,255,255,0.4)" id="flowPanelCount">
+          <i class="fas fa-scroll" style="margin-right:4px"></i>${panelData.length} panels
+        </div>
+      </div>
+      
+      <!-- Progress bar -->
+      <div style="height:2px;background:rgba(255,255,255,0.06);position:sticky;top:49px;z-index:10">
+        <div id="flowProgressBar" style="height:100%;background:linear-gradient(90deg,#7C3AED,#06B6D4);width:0%;transition:width 0.2s ease"></div>
+      </div>
+      
+      <!-- Full-width panel strip — double-click any panel to return to canvas on that panel -->
+      <div style="max-width:430px;margin:0 auto">
         ${panelData.map((panel, i) => `
-          <div class="relative cursor-pointer" onclick="selectPanel(${i + 1})" ondblclick="openPanelEditor(${panel.id})" 
-               style="${state.selectedPanel === i + 1 ? 'outline:2px solid var(--accent-purple);outline-offset:-2px;z-index:1' : ''}">
-            <img src="${panel.image}" alt="Panel ${i + 1}" class="w-full block" loading="lazy">
+          <div class="flow-panel-item" data-panel-idx="${i}"
+            ondblclick="exitFlowModeToPanel(${i + 1})"
+            style="position:relative;cursor:pointer;user-select:none">
+            <img src="${panel.image}" alt="Panel ${i + 1}" style="width:100%;display:block;pointer-events:none" loading="lazy">
             ${panel.bubbles.map(b => `
               <div class="speech-bubble ${b.type}" style="left:${b.x}%;top:${b.y}%">${b.text}</div>
             `).join('')}
-            ${state.selectedPanel === i + 1 ? `
-              <div class="absolute bottom-2 right-14 bg-cyan-500/90 text-white text-[9px] px-2 py-0.5 rounded-md font-medium cursor-pointer" onclick="event.stopPropagation(); openRemixPanel(${panel.id})">
-                <i class="fas fa-shuffle text-[8px] mr-1"></i>Remix
-              </div>
-              <div class="absolute bottom-2 right-2 bg-accent-purple/90 text-white text-[9px] px-2 py-0.5 rounded-md font-medium cursor-pointer" onclick="event.stopPropagation(); openPanelEditor(${panel.id})">
-                <i class="fas fa-pen text-[8px] mr-1"></i>Edit
-              </div>
-            ` : ''}
           </div>
         `).join('')}
+        
+        <!-- End of episode footer -->
+        <div style="text-align:center;padding:40px 20px 60px;color:rgba(255,255,255,0.3)">
+          <div style="width:48px;height:1px;background:rgba(255,255,255,0.1);margin:0 auto 16px"></div>
+          <p style="font-size:13px;font-weight:600;color:rgba(255,255,255,0.5)">End of Episode ${episode.number}</p>
+          <p style="font-size:11px;margin-top:6px">${series.title}</p>
+          <button onclick="exitFlowMode()" style="margin-top:24px;background:linear-gradient(135deg,#7C3AED,#4F46E5);border:none;color:white;padding:12px 28px;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer">
+            <i class="fas fa-pen" style="margin-right:8px"></i>Return to Editor
+          </button>
+          <p style="font-size:10px;color:rgba(255,255,255,0.25);margin-top:16px">Double-tap any panel to edit it</p>
+        </div>
       </div>
     </div>
+    <script>
+      // Scroll-based progress bar for flow reader
+      (function() {
+        const reader = document.getElementById('flowModeReader');
+        const bar = document.getElementById('flowProgressBar');
+        if (!reader || !bar) return;
+        const updateProgress = () => {
+          const max = reader.scrollHeight - reader.clientHeight;
+          if (max <= 0) return;
+          bar.style.width = Math.min(100, (reader.scrollTop / max) * 100) + '%';
+        };
+        reader.addEventListener('scroll', updateProgress, { passive: true });
+        updateProgress();
+      })();
+    </script>
   `;
+}
+
+function exitFlowMode() {
+  state.editorMode = 'canvas';
+  renderApp();
+}
+
+function exitFlowModeToPanel(panelNumber) {
+  state.editorMode = 'canvas';
+  state.selectedPanel = panelNumber;
+  renderApp();
+  showToast(`Editing panel ${panelNumber}`, 'fa-pen');
 }
 
 // ===== RENDER: TOOLBAR =====
@@ -1401,8 +1466,8 @@ async function simulateGenerate() {
   // Always: Style enforcement
   steps.push({ icon: 'fa-shield-halved', label: 'Style enforcement (always active)', text: 'Korean manhwa webtoon style. Naturally proportioned eyes (NOT large anime). Semi-realistic, clean linework, soft cel-shading.', color: '#8B5CF6' });
   
-  // Always: Negative prompt
-  steps.push({ icon: 'fa-ban', label: 'Negative prompt (always active)', text: 'large anime eyes, chibi, manga style, cartoon, 3D render, photorealistic, blurry, deformed, watermark', color: '#EF4444' });
+  // Always: Negative prompt — shown in UI but sent separately to the API, NOT concatenated into the positive prompt
+  steps.push({ icon: 'fa-ban', label: 'Negative prompt (always active)', text: 'large anime eyes, chibi, manga style, cartoon, 3D render, photorealistic, blurry, deformed, watermark', color: '#EF4444', isNegative: true });
   
   // Render the overlay content
   overlay.innerHTML = `
@@ -1450,12 +1515,12 @@ async function simulateGenerate() {
     delay += 600;
   });
   
-  // Show final combined prompt
+  // Show final combined prompt (positive only — negative is sent separately in the API body)
   setTimeout(() => {
     const finalArea = document.getElementById('finalPromptArea');
     const finalText = document.getElementById('finalPromptText');
     if (finalArea && finalText) {
-      const combined = steps.map(s => s.text).join('. ');
+      const combined = steps.filter(s => !s.isNegative).map(s => s.text).join('. ');
       finalText.textContent = combined;
       finalArea.classList.remove('hidden');
       finalArea.style.cssText = 'opacity:0;transform:translateY(10px);transition:all 0.4s ease;margin-top:16px';
@@ -4396,41 +4461,53 @@ function renderGridView() {
         <div class="page-header" style="padding:12px 16px;flex-shrink:0">
           <button onclick="closeGridView()" class="header-btn" style="width:36px;height:36px"><i class="fas fa-times text-sm"></i></button>
           <h3 class="text-base font-bold"><i class="fas fa-th mr-2 text-accent-purple"></i>All Panels</h3>
-          <button onclick="toggleReorderMode()" class="text-xs text-accent-purple font-medium" id="reorderBtn">${state.reorderMode ? 'Done' : 'Reorder'}</button>
+          <span class="text-[10px] text-txt-tertiary font-medium">Drag to reorder</span>
         </div>
 
         <div class="flex-1 overflow-y-auto px-3 pb-4">
-          <div class="grid grid-cols-3 gap-2">
+          <div id="panelDragGrid" class="grid grid-cols-3 gap-2">
             ${panelData.map((panel, i) => `
-              <div class="relative rounded-xl overflow-hidden cursor-pointer group"
-                style="aspect-ratio:9/12;border:2px solid ${state.selectedPanel === i+1 ? 'var(--accent-purple)' : 'transparent'}"
-                onclick="selectPanel(${i+1}); closeGridView()">
-                <img src="${panel.image}" class="w-full h-full object-cover">
-                <!-- Overlay on hover -->
-                <div class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-all flex flex-col items-center justify-center gap-2">
-                  <p class="text-white font-bold text-lg">${i+1}</p>
+              <div class="relative rounded-xl overflow-hidden cursor-grab active:cursor-grabbing group panel-drag-item"
+                data-idx="${i}"
+                draggable="true"
+                style="aspect-ratio:9/12;border:2px solid ${state.selectedPanel === i+1 ? 'var(--accent-purple)' : 'rgba(255,255,255,0.06)'};transition:opacity 0.15s,transform 0.15s"
+                onclick="selectPanel(${i+1}); closeGridView()"
+                ondragstart="gridDragStart(event,${i})"
+                ondragover="gridDragOver(event,${i})"
+                ondrop="gridDrop(event,${i})"
+                ondragend="gridDragEnd(event)"
+                ondragleave="gridDragLeave(event)">
+                <img src="${panel.image}" class="w-full h-full object-cover pointer-events-none">
+                <!-- Drag handle indicator -->
+                <div class="absolute top-1.5 right-1.5 opacity-0 group-hover:opacity-100 transition-opacity" style="pointer-events:none">
+                  <div class="w-5 h-5 rounded flex items-center justify-center" style="background:rgba(0,0,0,0.6)">
+                    <i class="fas fa-grip-vertical text-white" style="font-size:8px"></i>
+                  </div>
+                </div>
+                <!-- Panel number badge -->
+                <div class="absolute top-1.5 left-1.5 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold text-white" style="background:rgba(0,0,0,0.65)">
+                  ${i+1}
+                </div>
+                <!-- Bubble count -->
+                ${panel.bubbles.length > 0 ? `
+                  <div class="absolute bottom-1.5 right-1.5 text-[9px] px-1.5 py-0.5 rounded-full font-medium text-white" style="background:rgba(139,92,246,0.85)">
+                    <i class="fas fa-comment text-[8px] mr-0.5"></i>${panel.bubbles.length}
+                  </div>
+                ` : ''}
+                <!-- Action overlay on hover -->
+                <div class="absolute inset-0 bg-black/55 opacity-0 group-hover:opacity-100 transition-all flex flex-col items-center justify-end pb-2 gap-1">
                   <div class="flex gap-1.5">
-                    <button onclick="event.stopPropagation(); openPanelEditor(${panel.id}); closeGridView()" class="text-white text-[10px] px-2 py-1 rounded-lg" style="background:rgba(139,92,246,0.8)">
+                    <button onclick="event.stopPropagation(); openPanelEditor(${panel.id}); closeGridView()" class="text-white text-[10px] px-2 py-1 rounded-lg" style="background:rgba(139,92,246,0.85)">
                       <i class="fas fa-pen text-[9px]"></i>
                     </button>
-                    <button onclick="event.stopPropagation(); duplicatePanel(${i})" class="text-white text-[10px] px-2 py-1 rounded-lg" style="background:rgba(255,255,255,0.15)">
+                    <button onclick="event.stopPropagation(); duplicatePanel(${i})" class="text-white text-[10px] px-2 py-1 rounded-lg" style="background:rgba(255,255,255,0.2)">
                       <i class="fas fa-copy text-[9px]"></i>
                     </button>
-                    <button onclick="event.stopPropagation(); deletePanel(${i})" class="text-white text-[10px] px-2 py-1 rounded-lg" style="background:rgba(239,68,68,0.6)">
+                    <button onclick="event.stopPropagation(); deletePanel(${i})" class="text-white text-[10px] px-2 py-1 rounded-lg" style="background:rgba(239,68,68,0.7)">
                       <i class="fas fa-trash text-[9px]"></i>
                     </button>
                   </div>
                 </div>
-                <!-- Panel number badge -->
-                <div class="absolute top-1.5 left-1.5 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold text-white" style="background:rgba(0,0,0,0.6)">
-                  ${i+1}
-                </div>
-                <!-- Bubble count if has bubbles -->
-                ${panel.bubbles.length > 0 ? `
-                  <div class="absolute bottom-1.5 right-1.5 text-[9px] px-1.5 py-0.5 rounded-full font-medium text-white" style="background:rgba(139,92,246,0.8)">
-                    <i class="fas fa-comment text-[8px] mr-0.5"></i>${panel.bubbles.length}
-                  </div>
-                ` : ''}
               </div>
             `).join('')}
             <!-- Add new panel card -->
@@ -4445,6 +4522,58 @@ function renderGridView() {
       </div>
     </div>
   `;
+}
+
+// ===== PANEL GRID DRAG-AND-DROP =====
+let gridDragSrcIdx = null;
+
+function gridDragStart(e, idx) {
+  gridDragSrcIdx = idx;
+  e.currentTarget.style.opacity = '0.4';
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', idx);
+}
+
+function gridDragOver(e, idx) {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  if (idx === gridDragSrcIdx) return;
+  // Visual indicator for drop target
+  document.querySelectorAll('.panel-drag-item').forEach((el, i) => {
+    el.style.transform = i === idx ? 'scale(0.96)' : '';
+    el.style.borderColor = i === idx ? 'var(--accent-cyan)' : (state.selectedPanel === i+1 ? 'var(--accent-purple)' : 'rgba(255,255,255,0.06)');
+  });
+}
+
+function gridDragLeave(e) {
+  e.currentTarget.style.transform = '';
+  e.currentTarget.style.borderColor = 'rgba(255,255,255,0.06)';
+}
+
+function gridDrop(e, targetIdx) {
+  e.preventDefault();
+  if (gridDragSrcIdx === null || gridDragSrcIdx === targetIdx) return;
+  // Reorder panelData
+  const moved = panelData.splice(gridDragSrcIdx, 1)[0];
+  panelData.splice(targetIdx, 0, moved);
+  // Keep selectedPanel in sync
+  if (state.selectedPanel - 1 === gridDragSrcIdx) state.selectedPanel = targetIdx + 1;
+  showToast('Panel moved!', 'fa-check');
+  gridDragSrcIdx = null;
+  renderApp();
+  requestAnimationFrame(() => {
+    const el = document.getElementById('gridViewOverlay');
+    if (el) el.classList.add('open');
+  });
+}
+
+function gridDragEnd(e) {
+  gridDragSrcIdx = null;
+  // Reset all visual states
+  document.querySelectorAll('.panel-drag-item').forEach(el => {
+    el.style.opacity = '';
+    el.style.transform = '';
+  });
 }
 
 function duplicatePanel(idx) {
